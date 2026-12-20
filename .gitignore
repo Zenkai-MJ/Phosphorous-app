@@ -1,0 +1,29 @@
+# Frontend and native build products
+node_modules/
+dist/
+release/
+src-tauri/target/
+src-tauri/gen/
+coverage/
+*.tsbuildinfo
+*.log
+
+# Local configuration and signing material
+HANDOFF.md
+HANDOFF.*.md
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.pfx
+*.p12
+*.keystore
+*.mobileprovision
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+Desktop.ini
