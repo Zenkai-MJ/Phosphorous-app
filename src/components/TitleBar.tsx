@@ -5,6 +5,7 @@ import { Minus, Square, Copy, X } from 'lucide-react';
 import { AudioLines, Grid2X2, Mic, MicOff, Settings, Smartphone, PanelsTopLeft } from 'lucide-react';
 import { isTauri } from '@tauri-apps/api/core';
 import type { AudioTelemetry, NavSection } from '@/types/audio';
+import brandIcon from '../../src-tauri/icons/128x128.png';
 
 const tabs = [
   ['dashboard', 'Studio', PanelsTopLeft],
@@ -48,12 +49,7 @@ export function TitleBar({ section, navigate, telemetry, toggleMute }: {
   return (
     <header className="titlebar" data-tauri-drag-region>
       <div className="titlebar-brand">
-        <svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true">
-          <g transform="rotate(-34 16 16)" stroke="currentColor" fill="none" strokeWidth="2.4">
-            <ellipse cx="13" cy="16" rx="6" ry="13"/>
-            <ellipse cx="19" cy="16" rx="6" ry="13"/>
-          </g>
-        </svg>
+        <img src={brandIcon} width={30} height={30} alt="" />
         <span className="brand-title">Phosphorous</span>
       </div>
       <nav className="tabs" aria-label="Workspace">
