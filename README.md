@@ -4,6 +4,8 @@
 
 A fast, native desktop audio utility built with **Tauri v2 (Rust WASAPI audio engine + React/TypeScript WebView2 UI)**.
 
+[Visit the Phosphorous website](https://zenkai-mj.github.io/Phosphorous-app/) to try the interactive Studio demo.
+
 ## Studio
 
 Open the Windows executable or use `npm run tauri:dev` for the full app. Keep headphones connected before enabling live monitoring. The power button controls capture and mute silences the voice signal. The middle display responds to voice level. Click its waveform icon to inspect the actual samples.

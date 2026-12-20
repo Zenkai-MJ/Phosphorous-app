@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Phosphorous brings your microphone, phone and soundboard into one Windows audio workspace.">
+  <meta name="theme-color" content="#101011">
+  <title>Phosphorous · A studio for your PC audio</title>
+  <link rel="icon" href="./phosphorous.png" type="image/png">
+  <link rel="stylesheet" href="./studio.css">
+  <script src="./studio.js" defer></script>
+</head>
+<body id="top">
+<div class="page">
+  <header class="top wrap">
+    <a class="brand" href="#top"><img src="./phosphorous.png" width="30" height="30" alt="">Phosphorous</a>
+    <a class="source-link" href="https://github.com/Zenkai-MJ/Phosphorous-app">GitHub <span class="arrow" aria-hidden="true">↗</span></a>
+  </header>
+  <main>
+    <section class="hero studio wrap" aria-label="Phosphorous for Windows">
+      <div class="copy">
+        <h1>A studio for your PC audio.</h1>
+        <p class="lede">Bring your microphone, phone and soundboard together. See your signal and choose where it goes.</p>
+        <div class="actions"><a class="btn primary" href="https://github.com/Zenkai-MJ/Phosphorous-app">View source <span class="arrow" aria-hidden="true">↗</span></a><a class="btn" href="#features">Explore features <span class="arrow" aria-hidden="true">↓</span></a></div>
+      </div>
+      <figure>
+        <div class="window" aria-label="Interactive Studio demo">
+          <div class="titlebar"><b>Phosphorous</b><span class="winc" aria-hidden="true">– □ ×</span></div>
+          <div class="window-body">
+            <div class="tabs"><b>Studio</b><span>Soundboard</span><span>Voice</span><span>Phone mic</span></div>
+            <div class="patch">
+              <div class="module"><b>Microphone</b><button type="button" class="select demo-button" data-input aria-label="Use phone input in the preview" disabled aria-pressed="true">Phone input</button><div class="control"><i></i></div><span class="readout">Mic gain <span>99%</span></span></div>
+              <div class="module signal"><b>Voice signal</b><canvas data-art="ribbon" aria-hidden="true"></canvas><div class="meter" data-meter aria-hidden="true"></div><span class="readout">Demo level <span data-db>— dB</span></span></div>
+              <div class="module"><b>Output</b><span class="select">Headphones</span><div class="control"><i></i></div><span class="readout">Monitor <span>0%</span></span></div>
+            </div>
+            <div class="route-row"><b>Virtual mic</b> CABLE Output <span>● Voice + clips</span></div>
+            <div class="quick">
+              <button type="button" class="pad" disabled data-play="0" aria-pressed="false"><b>1 · Glass bell</b><canvas data-art="mini" data-color="#8deaBD" aria-hidden="true"></canvas></button>
+              <button type="button" class="pad" disabled data-play="1" aria-pressed="false"><b>2 · Lift off</b><canvas data-art="mini" data-color="#a4d4ff" aria-hidden="true"></canvas></button>
+              <button type="button" class="pad" disabled data-play="2" aria-pressed="false"><b>3 · Pocket drums</b><canvas data-art="mini" data-color="#ffb48e" aria-hidden="true"></canvas></button>
+              <button type="button" class="pad" disabled data-play="3" aria-pressed="false"><b>4 · Power down</b><canvas data-art="mini" data-color="#ffadc8" aria-hidden="true"></canvas></button>
+            </div>
+          </div>
+          <noscript>Enable JavaScript to play the demo sounds.</noscript>
+        </div>
+        <figcaption class="demo-caption" data-caption aria-live="polite">Interactive Studio demo · play a pad to hear a sample</figcaption>
+      </figure>
+    </section>
+    <section class="features" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <h2 id="features-title">What you can do</h2>
+        <div class="cards">
+          <article class="card"><strong>Use your phone as a mic</strong><p>Connect over Wi-Fi or Android USB and control the input from your PC.</p></article>
+          <article class="card"><strong>Play clips on demand</strong><p>Import your sounds, pin four favorites and trigger them from Studio.</p></article>
+          <article class="card"><strong>Send audio to other apps</strong><p>Route voice and clips through a virtual cable. Set headphone monitoring separately.</p></article>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="footer"><div class="wrap"><span>Phosphorous for Windows</span><a href="https://github.com/Zenkai-MJ/Phosphorous-app#development">Build instructions ↗</a></div></footer>
+</div>
+</body>
+</html>
