@@ -1,7 +1,5 @@
 # Phosphorous
 
-**Continuing development?** Read the [project instructions and Git workflow](AGENTS.md) first.
-
 A fast, native desktop audio utility built with **Tauri v2 (Rust WASAPI audio engine + React/TypeScript WebView2 UI)**.
 
 [Visit the Phosphorous website](https://zenkai-mj.github.io/Phosphorous-app/) to try the interactive Studio demo.
