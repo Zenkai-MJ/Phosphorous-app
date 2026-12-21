@@ -1,9 +1,9 @@
+import { RenameMic } from '@/components/RenameMic';
 import {
   Download,
   FolderOpen,
   RefreshCw,
   RotateCcw,
-  Sparkles,
 } from 'lucide-react';
 import { formatBytes } from '@/services/audioApi';
 import type {
@@ -27,7 +27,7 @@ interface SettingsViewProps {
   onSelectVirtualMic: (id: string | null) => void;
   onToggleVirtualMic: () => void;
   onInstallVirtualMic: () => void;
-  onBrandVirtualMic: () => void;
+  onRenameMic: (current: string, name: string) => Promise<void>;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onResetSettings: () => void;
   onOpenClipsFolder: () => void;
@@ -45,7 +45,7 @@ export function SettingsView({
   onSelectVirtualMic,
   onToggleVirtualMic,
   onInstallVirtualMic,
-  onBrandVirtualMic,
+  onRenameMic,
   onUpdateSettings,
   onResetSettings,
   onOpenClipsFolder,
@@ -67,7 +67,7 @@ export function SettingsView({
         <div className="page-actions">
           <button className="btn btn-sm btn-ghost" onClick={onRefreshDevices}>
             <RefreshCw size={14} />
-            <span>Refresh hardware</span>
+            <span>Refresh devices</span>
           </button>
           <button className="btn btn-sm btn-danger" onClick={() => {
             if (window.confirm('Restore defaults and disconnect the phone, monitoring and virtual mic? Your clips will be kept.')) onResetSettings();
@@ -86,7 +86,7 @@ export function SettingsView({
           <div className="flat-row">
             <div>
               <div className="flat-row-label">Input microphone</div>
-              <div className="flat-row-sub">Primary desktop capture device</div>
+              <div className="flat-row-sub">Used when PC mic is selected</div>
             </div>
             <div className="flat-row-control">
               <select
@@ -135,8 +135,8 @@ export function SettingsView({
 
           <div className="flat-row">
             <div>
-              <div className="flat-row-label">Auto-enable microphone on launch</div>
-              <div className="flat-row-sub">Start live level metering automatically</div>
+              <div className="flat-row-label">Start PC mic on launch</div>
+              <div className="flat-row-sub">Only applies when PC mic is selected</div>
             </div>
             <div className="flat-row-control">
               <button
@@ -153,34 +153,25 @@ export function SettingsView({
       {/* Virtual Microphone */}
       <section className="surface">
         <div className="section-row-head" style={{ marginBottom: 8 }}>
-          <span className="section-title">Phosphorous Virtual Mic</span>
+          <span className="section-title">Set up VMic</span>
           <div className="page-actions">
             {!virtualMic?.driverInstalled ? (
               <button className="btn btn-sm btn-primary" onClick={onInstallVirtualMic}>
                 <Download size={13} />
-                <span>Install Virtual Mic Driver</span>
+                <span>Install driver</span>
               </button>
-            ) : !virtualMic.brandedAsPhosphorous ? (
-              <button className="btn btn-sm btn-tonal" onClick={onBrandVirtualMic}>
-                <Sparkles size={13} />
-                <span>Rename to &ldquo;Phosphorous Virtual Mic&rdquo;</span>
-              </button>
-            ) : (
-              <span className="roadmap-pill" style={{ background: 'var(--sage-container)', color: 'var(--sage)' }}>
-                Ready · Phosphorous Virtual Mic
-              </span>
-            )}
+            ) : <RenameMic mic={virtualMic} save={onRenameMic} />}
           </div>
         </div>
 
         <div className="flat-list">
           <div className="flat-row">
             <div>
-              <div className="flat-row-label">Virtual audio bus</div>
+              <div className="flat-row-label">Virtual mic output</div>
               <div className="flat-row-sub">
                 {virtualMic?.driverInstalled
-                  ? `Apps see: "${virtualMic.captureDeviceName ?? 'Phosphorous Virtual Mic'}"`
-                  : 'Not installed yet — click Install Virtual Mic Driver, approve UAC, then click Refresh hardware'}
+                  ? `In your app, choose “${virtualMic.captureDeviceName}” as the microphone.`
+                  : 'Install the driver, then refresh devices.'}
               </div>
             </div>
             <div className="flat-row-control">
@@ -205,9 +196,9 @@ export function SettingsView({
 
           <div className="flat-row">
             <div>
-              <div className="flat-row-label">Stream voice &amp; soundboard to Virtual Mic</div>
+              <div className="flat-row-label">Send voice and clips</div>
               <div className="flat-row-sub">
-                Monitor gain affects local listening only. Choose &ldquo;{virtualMic?.captureDeviceName ?? 'Phosphorous Virtual Mic'}&rdquo; as your input in Discord, Valorant, or OBS
+                Mute stops your voice. Clips still play. Monitor gain only affects what you hear.
               </div>
             </div>
             <div className="flat-row-control">

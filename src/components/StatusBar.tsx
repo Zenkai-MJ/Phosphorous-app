@@ -2,6 +2,7 @@ import { Mic, Radio, Smartphone, Speaker, Square } from 'lucide-react';
 import type { AudioTelemetry, VoiceStatus } from '@/types/audio';
 
 interface StatusBarProps {
+  appInput?: string | null;
   hostName: string;
   selectedInput?: string;
   voice: VoiceStatus;
@@ -10,7 +11,7 @@ interface StatusBarProps {
 }
 
 export function StatusBar({
-  hostName, selectedInput,
+  appInput, hostName, selectedInput,
   voice,
   telemetry,
   onStopAllClips,
@@ -26,10 +27,10 @@ export function StatusBar({
           {hostName} · {rateKhz} kHz
         </span>
 
-        {telemetry.voiceSource === 'phone' && telemetry.phoneMicConnected ? (
+        {telemetry.voiceSource === 'phone' ? (
           <span className="status-item" style={{ color: 'var(--accent)' }}>
             <Smartphone size={11} />
-            <span>{telemetry.phoneMicDevice ?? 'Phone'} (Active Mic)</span>
+            <span>{telemetry.phoneMicConnected ? telemetry.phoneMicDevice ?? 'Phone mic' : 'Phone disconnected'}</span>
           </span>
         ) : (
           <span className="status-item" title={input ?? 'No input'}>
@@ -43,14 +44,14 @@ export function StatusBar({
           <span>{voice.outputDeviceName ?? 'No Output'}</span>
         </span>
 
-        {telemetry.virtualMicEnabled && voice.virtualMicDeviceName && (
+        {telemetry.virtualMicEnabled && appInput && (
           <span
             className="status-item"
             style={{ color: 'var(--sage)' }}
-            title={voice.virtualMicDeviceName}
+            title={appInput}
           >
             <Radio size={11} />
-            <span>{voice.virtualMicDeviceName}</span>
+            <span>{appInput}</span>
           </span>
         )}
       </div>
@@ -62,7 +63,7 @@ export function StatusBar({
             <span>Stop all ({playingCount})</span>
           </button>
         ) : (
-          <span>{!telemetry.micActive ? 'Mic off' : telemetry.micMuted ? 'Mic muted' : 'Mic active'}</span>
+          <span>{telemetry.voiceSource === 'phone' && !telemetry.micActive ? 'Voice paused' : telemetry.voiceSource === 'phone' && telemetry.phoneMuted ? 'Muted on phone' : !telemetry.micActive ? 'Mic off' : telemetry.micMuted ? 'Mic muted' : 'Mic active'}</span>
         )}
       </div>
     </footer>

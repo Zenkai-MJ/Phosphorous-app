@@ -56,7 +56,7 @@ export function App() {
               onToggleVirtualMic={() => void app.toggleVirtualMic()}
               onSetVoiceSource={(src) => void app.setVoiceSource(src)}
               onInstallVirtualMic={() => void app.installVirtualMicDriver()}
-              onBrandVirtualMic={() => void app.brandVirtualMic()}
+              onRenameMic={app.renameVirtualMic}
               onToggleMic={() => void app.toggleMic()}
               onToggleMute={() => void app.toggleMute()}
               onToggleMonitoring={() => void app.toggleMonitoring()}
@@ -73,6 +73,7 @@ export function App() {
               voice={app.voice}
               virtualMic={app.virtualMic}
               telemetry={app.telemetry}
+              onUsePhone={() => void app.setVoiceSource('phone')}
               onStartServer={() => void app.startPhoneMicServer()}
               onStopServer={() => void app.stopPhoneMicServer()}
               onRefreshStatus={() => void app.refreshPhoneMicStatus()}
@@ -80,7 +81,7 @@ export function App() {
               onToggleMonitoring={() => void app.toggleMonitoring()}
               onToggleVirtualMic={() => void app.toggleVirtualMic()}
               onInstallVirtualMic={() => void app.installVirtualMicDriver()}
-              onBrandVirtualMic={() => void app.brandVirtualMic()}
+              onRenameMic={app.renameVirtualMic}
               onMicVolumeChange={app.setMicVolume}
               onOutputVolumeChange={app.setOutputVolume}
             />
@@ -100,7 +101,7 @@ export function App() {
               onSelectVirtualMic={(id) => void app.selectVirtualMicDevice(id)}
               onToggleVirtualMic={() => void app.toggleVirtualMic()}
               onInstallVirtualMic={() => void app.installVirtualMicDriver()}
-              onBrandVirtualMic={() => void app.brandVirtualMic()}
+              onRenameMic={app.renameVirtualMic}
               onUpdateSettings={(patch) => void app.updateSettings(patch)}
               onResetSettings={() => void app.resetSettings()}
               onOpenClipsFolder={() => void app.openClipsFolder()}
@@ -109,6 +110,7 @@ export function App() {
       </main>
 
       <StatusBar
+        appInput={app.virtualMic?.captureDeviceName}
         hostName={app.devices.hostName}
         selectedInput={app.devices.inputs.find(d => d.id === app.settings.inputDeviceId)?.name ?? app.devices.inputs[0]?.name}
         voice={app.voice}

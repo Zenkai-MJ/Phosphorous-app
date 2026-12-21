@@ -16,7 +16,7 @@ use audio::devices::list_devices;
 use audio::phone_mic::{PhoneMicBridge, PhoneMicStatus};
 use audio::soundboard::SoundboardEngine;
 use audio::virtual_mic::{
-    brand_virtual_mic_as_phosphorous as run_brand_virtual_mic, detect_virtual_mic,
+    rename_virtual_mic as run_rename_virtual_mic, detect_virtual_mic,
     install_virtual_mic_driver as run_install_virtual_mic, VirtualMicState,
 };
 use audio::voice::VoiceEngine;
@@ -69,6 +69,7 @@ fn reset_settings(state: State<'_, AppState>) -> Result<AppSettings, String> {
     let was_active = state.voice.status().mic_active && !state.voice.is_phone_mic_mode();
     state.phone_bridge.stop();
     state.voice.stop_mic()?;
+    state.voice.set_phone_mic_mode(false);
     state.voice.prefer_input(None);
     state.soundboard.set_virtual_device(None)?;
     state.voice.set_virtual_mic(false, Some(String::new()))?;
@@ -237,8 +238,9 @@ fn install_virtual_mic_driver() -> Result<String, String> {
 }
 
 #[tauri::command]
-fn brand_virtual_mic_as_phosphorous() -> Result<String, String> {
-    run_brand_virtual_mic()
+async fn rename_virtual_mic(current: String, name: String) -> Result<(), String> {
+    std::thread::spawn(move || run_rename_virtual_mic(current, name))
+        .join().map_err(|_| "Could not contact Windows audio.".to_string())?
 }
 
 #[tauri::command]
@@ -246,31 +248,22 @@ fn set_voice_source(state: State<'_, AppState>, source: String) -> Result<VoiceS
     if source == "phone" && !state.phone_bridge.status().connected {
         return Err("Connect a phone first.".into());
     }
-    let normalized = if source == "phone" {
-        "phone".to_string()
-    } else {
-        "hardware".to_string()
-    };
-
-    {
-        let mut settings = state.settings.lock();
-        settings.voice_source = normalized.clone();
-        let _ = state.storage.save_settings(&settings);
+    match source.as_str() {
+        "phone" => state.voice.set_phone_mic_mode(true),
+        "hardware" if state.voice.is_phone_mic_mode() => {
+            let input_id = state.settings.lock().input_device_id.clone();
+            state.voice.set_phone_mic_mode(false);
+            if let Err(err) = state.voice.start_mic(input_id) {
+                state.voice.set_phone_mic_mode(true);
+                return Err(err.to_string());
+            }
+        }
+        "hardware" => return Ok(state.voice.status()),
+        _ => return Err("Choose PC mic or phone mic.".into()),
     }
-
-    if normalized == "phone" {
-        let phone = state.phone_bridge.status();
-        let label = phone
-            .device_name
-            .map(|d| format!("{d} (Phone Mic)"))
-            .or_else(|| Some("Phone Mic".to_string()));
-        state.voice.set_phone_mic_mode(true, label);
-    } else {
-        state.voice.set_phone_mic_mode(false, None);
-        let input_id = state.settings.lock().input_device_id.clone();
-        state.voice.start_mic(input_id)?;
-    }
-
+    let mut settings = state.settings.lock();
+    settings.voice_source = source;
+    state.storage.save_settings(&settings)?;
     Ok(state.voice.status())
 }
 
@@ -618,7 +611,9 @@ pub fn run() {
         let _ = voice.set_output_device(Some(out_id.clone()));
         let _ = soundboard.set_output_device(Some(out_id.clone()));
     }
-    if settings.auto_enable_mic {
+    if settings.voice_source == "phone" {
+        voice.set_phone_mic_mode(true);
+    } else if settings.auto_enable_mic {
         let _ = voice.start_mic(settings.input_device_id.clone());
     }
     if settings.virtual_mic_device_id.is_some() {
@@ -669,6 +664,8 @@ pub fn run() {
                         } else {
                             "hardware".to_string()
                         },
+                        sending_clips: sb_for_telemetry.sending_clips(),
+                        phone_muted: phone_st.muted,
                         phone_mic_connected: phone_st.connected,
                         phone_mic_device: phone_st.device_name,
                         phone_packets: phone_st.packets_received,
@@ -701,7 +698,7 @@ pub fn run() {
             set_virtual_mic_enabled,
             get_virtual_mic_state,
             install_virtual_mic_driver,
-            brand_virtual_mic_as_phosphorous,
+            rename_virtual_mic,
             set_voice_source,
             get_phone_mic_status,
             start_phone_mic_server,

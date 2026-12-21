@@ -150,3 +150,10 @@ svg { flex-shrink:0 }
 .routing > span { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .routing > strong,.routing > button,.send-status { flex-shrink:0 }
 .send-status { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text-secondary) }
+
+.rename-dialog { margin:auto; padding:0; border:0; border-radius:16px; color:var(--text-primary); background:transparent; width:min(420px,90vw) }
+.rename-dialog::backdrop { background:rgb(0 0 0 / 55%) }
+.rename-dialog .modal-card { text-align:left; white-space:normal }
+.rename-dialog .page-actions { justify-content:flex-end }
+.rename-dialog strong { display:block; margin-top:8px; color:var(--text-primary); overflow-wrap:anywhere }
+.rename-dialog [role=alert] { color:var(--coral); font-size:13px }

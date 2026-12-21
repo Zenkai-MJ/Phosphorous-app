@@ -29,7 +29,7 @@ export function MixerRoadmapView() {
               <span>Device output routing</span>
             </div>
             <div className="roadmap-item-desc">
-              Route apps individually — e.g. Spotify to Speakers, Discord to Headset.
+              Choose a different output for each app.
             </div>
           </div>
 

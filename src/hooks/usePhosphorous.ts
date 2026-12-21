@@ -21,6 +21,8 @@ const INITIAL_TELEMETRY: AudioTelemetry = {
   monitoring: false,
   virtualMicEnabled: false,
   voiceSource: 'hardware',
+  sendingClips: false,
+  phoneMuted: false,
   phoneMicConnected: false,
   phoneMicDevice: null,
   phonePackets: 0,
@@ -363,20 +365,17 @@ export function usePhosphorous() {
   const installVirtualMicDriver = useCallback(async () => {
     try {
       const msg = await audioApi.installVirtualMicDriver();
-      pushToast('info', 'Installing Virtual Mic Driver', msg);
+      pushToast('info', 'Installing virtual mic driver', msg);
     } catch (err) {
       pushToast('error', 'Installer failed', formatError(err));
     }
   }, [pushToast]);
 
-  const brandVirtualMic = useCallback(async () => {
-    try {
-      const msg = await audioApi.brandVirtualMicAsPhosphorous();
-      pushToast('info', 'Renaming Virtual Mic', msg);
-    } catch (err) {
-      pushToast('error', 'Rename failed', formatError(err));
-    }
-  }, [pushToast]);
+  const renameVirtualMic = useCallback(async (current: string, name: string) => {
+    await audioApi.renameVirtualMic(current, name);
+    await refreshAll();
+    pushToast('success', 'Virtual mic renamed', name);
+  }, [pushToast, refreshAll]);
 
   const openExternalUrl = useCallback(
     async (url: string) => {
@@ -393,9 +392,9 @@ export function usePhosphorous() {
     try {
       const st = await audioApi.startPhoneMicServer();
       setPhoneMic(st);
-      pushToast('success', 'Phone Mic bridge started', st.connectUrl);
+      pushToast('success', 'Phone bridge ready', st.connectUrl);
     } catch (err) {
-      pushToast('error', 'Could not start Phone Mic bridge', formatError(err));
+      pushToast('error', 'Could not start the phone bridge', formatError(err));
     }
   }, [pushToast]);
 
@@ -406,7 +405,7 @@ export function usePhosphorous() {
       const voiceStatus = await audioApi.getVoiceStatus();
       setVoice(voiceStatus);
     } catch (err) {
-      pushToast('error', 'Could not stop Phone Mic bridge', formatError(err));
+      pushToast('error', 'Could not stop the phone bridge', formatError(err));
     }
   }, [pushToast]);
 
@@ -579,7 +578,7 @@ export function usePhosphorous() {
     toggleVirtualMic,
     setVoiceSource,
     installVirtualMicDriver,
-    brandVirtualMic,
+    renameVirtualMic,
     openExternalUrl,
     startPhoneMicServer,
     stopPhoneMicServer,

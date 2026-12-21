@@ -48,7 +48,7 @@ export interface ActivePlaybackInfo {
 
 export interface VirtualMicState {
   driverInstalled: boolean;
-  brandedAsPhosphorous: boolean;
+  canRename: boolean;
   routingEnabled: boolean;
   renderDeviceId: string | null;
   renderDeviceName: string | null;
@@ -81,6 +81,7 @@ export interface VoiceStatus {
 export interface PhoneMicStatus {
   serverRunning: boolean;
   connected: boolean;
+  muted: boolean;
   activeAsMic: boolean;
   deviceName: string | null;
   sampleRate: number;
@@ -100,6 +101,8 @@ export interface AudioTelemetry {
   monitoring: boolean;
   virtualMicEnabled: boolean;
   voiceSource: 'hardware' | 'phone' | string;
+  sendingClips: boolean;
+  phoneMuted: boolean;
   phoneMicConnected: boolean;
   phoneMicDevice: string | null;
   phonePackets: number;

@@ -90,14 +90,14 @@ export function Oscilloscope({
         ? 'scope-tag live'
         : 'scope-tag';
 
-  const label = muted
+  const label = !active ? 'Standby' : muted
     ? 'Muted'
     : phoneConnected
-      ? 'Phone Mic Live'
+      ? 'Phone mic live'
       : monitoring
-        ? 'Monitoring Live'
+        ? 'Monitoring'
         : active
-          ? 'Microphone Active'
+          ? 'PC mic live'
           : 'Standby';
 
   return (

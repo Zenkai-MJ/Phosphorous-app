@@ -29,10 +29,11 @@ export function SignalDisplay({ telemetry: t }: { telemetry: AudioTelemetry }) {
     setScope(!scope);
     try { localStorage.setItem('studio.scope', String(!scope)); } catch { /* Session only */ }
   }
-  const live = t.micActive && !t.micMuted;
+  const muted = t.micMuted || (t.voiceSource === 'phone' && t.phoneMuted);
+  const live = t.micActive && !muted;
   const label = scope ? 'Show level artwork' : 'Show waveform';
   return <div className="signal-display">
-    {scope ? <Oscilloscope waveform={t.waveform} active={t.micActive} muted={t.micMuted}
+    {scope ? <Oscilloscope waveform={t.waveform} active={t.micActive} muted={muted}
       monitoring={t.monitoring} phoneConnected={t.voiceSource === 'phone' && t.phoneMicConnected}/>
       : <div className="ribbon" style={{transform: `scaleY(${live ? 0.58 + t.inputLevel*0.34 : 0.68})`, opacity:live ? 1 : 0.55}}>{ribbon}</div>}
     <button className="mode" onClick={changeDisplay} title={label} aria-label={label}>

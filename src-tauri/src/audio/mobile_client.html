@@ -252,7 +252,7 @@
     </div>
 
     <div style="width:100%;display:flex;flex-direction:column;gap:8px;align-items:center;">
-      <div id="statusText" class="status-text">Tap to stream your phone microphone to PC</div>
+      <div id="statusText" class="status-text">Tap to connect, then choose Use phone mic on your PC.</div>
       <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
       <div id="errBox" class="err"></div>
     </div>
@@ -326,7 +326,7 @@
       if (!streaming) {
         badgeText.textContent = 'Disconnected';
         mainBtnText.textContent = 'Connect Mic';
-        statusText.textContent = 'Tap to stream your phone microphone to PC';
+        statusText.textContent = 'Tap to connect, then choose Use phone mic on your PC.';
         meterFill.style.width = '0%';
         levelRing.style.opacity = '0';
         muteBtn.disabled = true;
@@ -344,9 +344,9 @@
         muteBtn.textContent = 'Unmute';
         muteBtn.classList.add('danger');
       } else {
-        badgeText.textContent = 'Live';
+        badgeText.textContent = 'Connected';
         mainBtnText.textContent = 'Streaming';
-        statusText.textContent = `Streaming ${audioCtx ? audioCtx.sampleRate : 48000} Hz to Phosphorous`;
+        statusText.textContent = `Sending audio to your PC · Check Studio for virtual mic status`;
         muteBtn.disabled = false;
         disconnectBtn.disabled = false;
         muteBtn.textContent = 'Mute';
@@ -362,14 +362,14 @@
       } catch (_) {}
     }
 
-    function stopStream() {
+    function stopStream(keepMute = false) {
       streaming = false;
-      muted = false;
+      if (!keepMute) muted = false;
       if (processorNode) { try { processorNode.disconnect(); } catch (_) {} processorNode = null; }
       if (sourceNode) { try { sourceNode.disconnect(); } catch (_) {} sourceNode = null; }
       if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
       if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; }
-      if (ws) { try { ws.close(); } catch (_) {} ws = null; }
+      if (ws) { ws.onclose = ws.onerror = ws.onopen = null; try { ws.close(); } catch (_) {} ws = null; }
       if (wakeLock) { try { wakeLock.release(); } catch (_) {} wakeLock = null; }
       updateUi();
     }
@@ -413,6 +413,7 @@
             sampleRate: audioCtx.sampleRate,
           }));
 
+          if (muted) ws.send(JSON.stringify({ type: 'mute', muted }));
           sourceNode = audioCtx.createMediaStreamSource(mediaStream);
           // 1024 samples @ 48kHz = ~21ms frames — widely supported on iOS Safari & Android Chrome
           processorNode = audioCtx.createScriptProcessor(1024, 1, 1);
@@ -473,6 +474,7 @@
         startStream();
       } else {
         muted = !muted;
+        if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'mute', muted }));
         updateUi();
       }
     });
@@ -480,6 +482,7 @@
     muteBtn.addEventListener('click', () => {
       if (!streaming) return;
       muted = !muted;
+      if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'mute', muted }));
       updateUi();
     });
 
@@ -488,13 +491,13 @@
     nsToggle.addEventListener('click', () => {
       noiseSuppression = !noiseSuppression;
       nsToggle.classList.toggle('on', noiseSuppression);
-      if (streaming) { stopStream(); startStream(); }
+      if (streaming) { stopStream(true); startStream(); }
     });
 
     ecToggle.addEventListener('click', () => {
       echoCancellation = !echoCancellation;
       ecToggle.classList.toggle('on', echoCancellation);
-      if (streaming) { stopStream(); startStream(); }
+      if (streaming) { stopStream(true); startStream(); }
     });
 
     updateUi();

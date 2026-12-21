@@ -9,7 +9,7 @@ use super::devices::list_devices;
 #[serde(rename_all = "camelCase")]
 pub struct VirtualMicState {
     pub driver_installed: bool,
-    pub branded_as_phosphorous: bool,
+    pub can_rename: bool,
     pub routing_enabled: bool,
     pub render_device_id: Option<String>,
     pub render_device_name: Option<String>,
@@ -37,21 +37,18 @@ pub fn detect_virtual_mic(
         }))
         .or_else(|| devs.outputs.iter().find(|d| d.is_virtual));
 
-    // Find virtual capture endpoint (the recording device Discord / Valorant sees)
-    let capture = devs
-        .inputs
-        .iter()
-        .find(|d| d.is_virtual && d.name.to_ascii_lowercase().contains("phosphorous"))
-        .or_else(|| devs.inputs.iter().find(|d| d.is_virtual));
+    // Both standard VB-CABLE render formats feed the same recording endpoint.
+    let standard = render.is_some_and(|d| d.name.ends_with(CABLE_SUFFIX));
+    let capture = if standard {
+        devs.inputs.iter().find(|d| d.name.ends_with(CABLE_SUFFIX))
+    } else {
+        devs.inputs.iter().find(|d| d.is_virtual && !d.name.ends_with(CABLE_SUFFIX))
+    };
 
     let driver_installed = render.is_some() && capture.is_some();
-    let branded_as_phosphorous = capture
-        .map(|d| d.name.to_ascii_lowercase().contains("phosphorous"))
-        .unwrap_or(false);
-
     VirtualMicState {
         driver_installed,
-        branded_as_phosphorous,
+        can_rename: cfg!(windows) && standard && driver_installed,
         routing_enabled: routing_enabled && render.is_some(),
         render_device_id: render.map(|d| d.id.clone()),
         render_device_name: render.map(|d| d.name.clone()),
@@ -59,9 +56,7 @@ pub fn detect_virtual_mic(
     }
 }
 
-/// Downloads the official Microsoft WHQL-signed VB-Audio Virtual Cable driver pack
-/// (100% compatible with Windows Secure Boot and Riot Vanguard / Valorant) and
-/// launches VBCABLE_Setup_x64.exe with standard Windows UAC elevation.
+/// Launch the VB-CABLE installer on Windows.
 pub fn install_virtual_mic_driver() -> Result<String, String> {
     #[cfg(not(target_os = "windows"))]
     {
@@ -123,86 +118,107 @@ try {
             .spawn()
             .map_err(|e| format!("Failed to launch installer: {e}"))?;
 
-        Ok("Downloading official WHQL-signed Virtual Audio driver and launching setup (approve UAC prompt, click Install Driver, then click Refresh Hardware).".into())
+        Ok("Approve the Windows prompt, install the driver, then refresh devices.".into())
     }
 }
 
-/// Renames the installed VB-Audio Virtual Cable endpoints in Windows Core Audio
-/// so Discord, Valorant, OBS, and Windows display "Phosphorous Virtual Mic".
-pub fn brand_virtual_mic_as_phosphorous() -> Result<String, String> {
-    #[cfg(not(target_os = "windows"))]
+const CABLE_SUFFIX: &str = " (VB-Audio Virtual Cable)";
+
+fn validate_name(name: &str) -> Result<&str, String> {
+    if name.chars().any(char::is_control) || name.trim().is_empty() || name.trim().encode_utf16().count() > 48 {
+        return Err("Enter a name of 1 to 48 characters on one line.".into());
+    }
+    Ok(name.trim())
+}
+
+pub fn rename_virtual_mic(current: String, name: String) -> Result<(), String> {
+    let name = validate_name(&name)?;
+    if !current.ends_with(CABLE_SUFFIX) {
+        return Err("Select the standard VB-CABLE device first.".into());
+    }
+    #[cfg(windows)]
     {
-        return Err("Endpoint branding is currently supported on Windows.".into());
-    }
-
-    #[cfg(target_os = "windows")]
-    {
-        let temp_dir = std::env::temp_dir().join("PhosphorousVBCable");
-        fs::create_dir_all(&temp_dir)
-            .map_err(|e| format!("Failed to create temp directory: {e}"))?;
-
-        let script_path = temp_dir.join("brand_phosphorous_mic.ps1");
-        let ps_script = r#"
-$ErrorActionPreference = 'Stop'
-
-function Rename-Endpoints($regRoot, $matchSubstrings, $newFriendlyName, $newDeviceDesc) {
-    if (-not (Test-Path $regRoot)) { return 0 }
-    $count = 0
-    foreach ($ep in Get-ChildItem -Path $regRoot) {
-        $propsPath = Join-Path $ep.PSPath 'Properties'
-        if (-not (Test-Path $propsPath)) { continue }
-        $props = Get-ItemProperty -Path $propsPath -ErrorAction SilentlyContinue
-        $friendly = $props.'{a45c254e-df1c-4efd-8020-67d146a850e0},2'
-        $desc = $props.'{b3f8fa53-0004-438e-9003-51a46e139bfc},6'
-        $combined = "$friendly $desc".ToLower()
-        $matched = $false
-        foreach ($sub in $matchSubstrings) {
-            if ($combined.Contains($sub)) { $matched = $true; break }
+        windows_name::with_capture(&current, |store| {
+            use windows::Win32::Devices::FunctionDiscovery::PKEY_Device_DeviceDesc;
+            let value = windows_name::property(name)?;
+            unsafe {
+                store.SetValue(&PKEY_Device_DeviceDesc, &value)?;
+                store.Commit()
+            }
+        }).map_err(|_| "Windows couldn’t rename this mic. Try renaming it in Windows Sound settings.".to_string())?;
+        let expected = format!("{name}{CABLE_SUFFIX}");
+        for _ in 0..10 {
+            if list_devices().inputs.iter().any(|d| d.name == expected) {
+                return Ok(());
+            }
+            std::thread::sleep(std::time::Duration::from_millis(100));
         }
-        if ($matched) {
-            Set-ItemProperty -Path $propsPath -Name '{a45c254e-df1c-4efd-8020-67d146a850e0},2' -Value $newFriendlyName
-            Set-ItemProperty -Path $propsPath -Name '{b3f8fa53-0004-438e-9003-51a46e139bfc},6' -Value $newDeviceDesc
-            $count++
-        }
+        Err("Windows hasn’t confirmed the new name. Refresh devices to check.".into())
     }
-    return $count
+    #[cfg(not(windows))]
+    Err("Renaming is available on Windows.".into())
 }
 
-$captureRoot = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture'
-$renderRoot  = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render'
+#[cfg(windows)]
+mod windows_name {
+    use windows::core::{Result, PROPVARIANT};
+    use windows::Win32::{
+        Devices::FunctionDiscovery::{PKEY_Device_FriendlyName, PKEY_DeviceInterface_FriendlyName},
+        Media::Audio::{eCapture, IMMDeviceEnumerator, MMDeviceEnumerator, DEVICE_STATE_ACTIVE},
+        System::{Com::{*, StructuredStorage::{PropVariantChangeType, PVCHF_DEFAULT}}, Variant::VT_LPWSTR},
+        UI::Shell::PropertiesSystem::IPropertyStore,
+    };
 
-$c1 = Rename-Endpoints $captureRoot @('vb-audio', 'cable output', 'phosphorous virtual mic') 'Phosphorous Virtual Mic' 'Phosphorous Audio'
-$c2 = Rename-Endpoints $renderRoot  @('vb-audio', 'cable input',  'phosphorous audio bus')  'Phosphorous Audio Bus'   'Phosphorous Audio'
+    pub fn property(name: &str) -> Result<PROPVARIANT> {
+        let mut value = PROPVARIANT::default();
+        unsafe { PropVariantChangeType(&mut value, &PROPVARIANT::from(name), PVCHF_DEFAULT, VT_LPWSTR)?; }
+        Ok(value)
+    }
 
-if (($c1 + $c2) -gt 0) {
-    Restart-Service -Name 'Audiosrv' -Force -ErrorAction SilentlyContinue
+    // Run on a dedicated thread so COM initialization and teardown are paired.
+    // Only open the matching active recording endpoint for writing. Leave the
+    // playback endpoint and driver name intact so device detection still works.
+    pub fn with_capture(current: &str, apply: impl FnOnce(&IPropertyStore) -> Result<()>) -> Result<()> {
+        unsafe {
+            CoInitializeEx(None, COINIT_MULTITHREADED).ok()?;
+            let result = (|| {
+                let manager: IMMDeviceEnumerator = CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)?;
+                let devices = manager.EnumAudioEndpoints(eCapture, DEVICE_STATE_ACTIVE)?;
+                let mut target = None;
+                for i in 0..devices.GetCount()? {
+                    let device = devices.Item(i)?;
+                    let props = device.OpenPropertyStore(STGM_READ)?;
+                    if props.GetValue(&PKEY_Device_FriendlyName)?.to_string() == current
+                        && props.GetValue(&PKEY_DeviceInterface_FriendlyName)?.to_string() == "VB-Audio Virtual Cable"
+                    {
+                        if target.is_some() { return Err(windows::core::Error::from(windows::Win32::Foundation::E_FAIL)); }
+                        target = Some(device);
+                    }
+                }
+                let device = target.ok_or_else(|| windows::core::Error::from(windows::Win32::Foundation::E_FAIL))?;
+                apply(&device.OpenPropertyStore(STGM_READWRITE)?)
+            })();
+            CoUninitialize();
+            result
+        }
+    }
+
+    #[test]
+    #[ignore = "Requires standard VB-CABLE. Opens the property store without changing it."]
+    fn verify_rename_target_without_writing() {
+        let state = super::detect_virtual_mic(false, None);
+        assert!(state.can_rename);
+        std::thread::spawn(move || with_capture(&state.capture_device_name.unwrap(), |_| {
+            assert_eq!(property("Mika’s studio 🎙")?.to_string(), "Mika’s studio 🎙");
+            Ok(())
+        })).join().unwrap().unwrap();
+    }
 }
-"#;
 
-        fs::write(&script_path, ps_script)
-            .map_err(|e| format!("Failed to write branding script: {e}"))?;
-
-        let arg_str = format!(
-            "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{}\"",
-            script_path.display()
-        );
-
-        Command::new("powershell.exe")
-            .args([
-                "-NoProfile",
-                "-ExecutionPolicy",
-                "Bypass",
-                "-WindowStyle",
-                "Hidden",
-                "-Command",
-                &format!(
-                    "Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList '{}'",
-                    arg_str.replace('\'', "''")
-                ),
-            ])
-            .spawn()
-            .map_err(|e| format!("Failed to request administrator rename: {e}"))?;
-
-        Ok("Approve the UAC prompt to brand the endpoint as 'Phosphorous Virtual Mic', then click Refresh.".into())
+#[test]
+fn mic_name_validation() {
+    assert_eq!(validate_name("  My studio  ").unwrap(), "My studio");
+    for name in [" ", "line\nbreak", "a\0b", &"x".repeat(49)] {
+        assert!(validate_name(name).is_err());
     }
 }

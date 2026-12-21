@@ -29,8 +29,8 @@ export const audioApi = {
     invoke<VoiceStatus>('set_virtual_mic_enabled', { enabled }),
   getVirtualMicState: () => invoke<VirtualMicState>('get_virtual_mic_state'),
   installVirtualMicDriver: () => invoke<string>('install_virtual_mic_driver'),
-  brandVirtualMicAsPhosphorous: () =>
-    invoke<string>('brand_virtual_mic_as_phosphorous'),
+  renameVirtualMic: (current: string, name: string) =>
+    invoke<void>('rename_virtual_mic', { current, name }),
   setVoiceSource: (source: 'hardware' | 'phone') =>
     invoke<VoiceStatus>('set_voice_source', { source }),
 

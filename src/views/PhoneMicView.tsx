@@ -1,3 +1,4 @@
+import { RenameMic } from '@/components/RenameMic';
 import { useState } from 'react';
 import {
   Check,
@@ -10,7 +11,6 @@ import {
   Radio,
   RefreshCw,
   Smartphone,
-  Sparkles,
   Usb,
   Volume2,
   Wifi,
@@ -30,6 +30,7 @@ interface PhoneMicViewProps {
   voice: VoiceStatus;
   virtualMic: VirtualMicState | null;
   telemetry: AudioTelemetry;
+  onUsePhone: () => void;
   onStartServer: () => void;
   onStopServer: () => void;
   onRefreshStatus: () => void;
@@ -37,7 +38,7 @@ interface PhoneMicViewProps {
   onToggleMonitoring: () => void;
   onToggleVirtualMic: () => void;
   onInstallVirtualMic: () => void;
-  onBrandVirtualMic: () => void;
+  onRenameMic: (current: string, name: string) => Promise<void>;
   onMicVolumeChange: (v: number) => void;
   onOutputVolumeChange: (v: number) => void;
 }
@@ -47,6 +48,7 @@ export function PhoneMicView({
   voice,
   virtualMic,
   telemetry,
+  onUsePhone,
   onStartServer,
   onStopServer,
   onRefreshStatus,
@@ -54,7 +56,7 @@ export function PhoneMicView({
   onToggleMonitoring,
   onToggleVirtualMic,
   onInstallVirtualMic,
-  onBrandVirtualMic,
+  onRenameMic,
   onMicVolumeChange,
   onOutputVolumeChange,
 }: PhoneMicViewProps) {
@@ -63,8 +65,9 @@ export function PhoneMicView({
 
   const running = Boolean(phoneMic?.serverRunning);
   const connected = telemetry.phoneMicConnected;
-  const selected = connected && telemetry.voiceSource === 'phone';
-  const deviceLabel = telemetry.phoneMicDevice ?? phoneMic?.deviceName ?? 'Phone';
+  const selected = telemetry.voiceSource === 'phone';
+  const receiving = selected && connected && telemetry.micActive;
+  const deviceLabel = telemetry.phoneMicDevice ?? 'Phone';
 
   const copyLink = async (text: string) => {
     try {
@@ -80,9 +83,9 @@ export function PhoneMicView({
     <div className="workspace">
       <div className="page-head">
         <div>
-          <h1 className="page-title">Phone Mic</h1>
+          <h1 className="page-title">Phone mic</h1>
           <p className="page-subtitle">
-            Use any iPhone or Android phone as a live wireless microphone — no app install required.
+            {selected ? 'If the phone disconnects, voice stays silent until you reconnect or switch to the PC mic.' : 'Connect your phone, then choose “Use phone mic” to replace the PC input.'}
           </p>
         </div>
 
@@ -97,7 +100,7 @@ export function PhoneMicView({
             onClick={running ? onStopServer : onStartServer}
           >
             <Power size={14} />
-            <span>{running ? 'Stop Bridge' : 'Start Phone Bridge'}</span>
+            <span>{running ? 'Stop bridge' : 'Start bridge'}</span>
           </button>
         </div>
       </div>
@@ -108,53 +111,50 @@ export function PhoneMicView({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <span
               className={`signal-dot ${
-                connected ? 'blue' : running ? 'active' : ''
+                receiving && !telemetry.micMuted && !telemetry.phoneMuted ? 'active' : connected ? 'blue' : ''
               }`}
             />
             <span className="section-title">
-              {connected
-                ? `Connected · ${deviceLabel}`
-                : running
-                  ? 'Waiting for phone connection'
-                  : 'Bridge stopped'}
+              {!connected ? selected ? 'Phone disconnected' : 'Waiting for phone'
+                : !selected ? deviceLabel + ' connected · PC input selected'
+                : !receiving ? 'Connected · Waiting for audio'
+                : telemetry.phoneMuted ? 'Muted on phone'
+                : telemetry.micMuted ? 'Muted in Studio' : deviceLabel + ' · Live'}
             </span>
           </div>
 
           <div className="page-actions">
-            <span className="section-meta" style={{ fontFamily: 'var(--font-mono)' }}>
-              {connected
-                ? `${((phoneMic?.sampleRate ?? 48000) / 1000).toFixed(1)} kHz · ${telemetry.phonePackets} frames`
-                : running && phoneMic
-                  ? `${phoneMic.localIp}:${phoneMic.httpsPort}`
-                  : 'Idle'}
-            </span>
+            {connected && !selected && <button className="btn btn-sm btn-primary" onClick={onUsePhone}>Use phone mic</button>}
+            {selected && !connected && <span className="section-meta">Voice paused · Reconnect to resume</span>}
           </div>
         </div>
 
+        {selected && <>
         <Oscilloscope
           waveform={telemetry.waveform}
-          active={selected}
-          muted={telemetry.micMuted}
+          active={receiving}
+          muted={telemetry.micMuted || telemetry.phoneMuted}
           monitoring={telemetry.monitoring}
-          phoneConnected={selected}
+          phoneConnected={receiving}
         />
 
         <div className="cols-2">
           <LevelMeter
-            label="Phone Input Level"
+            label="Phone mic level"
             level={telemetry.inputLevel}
             db={telemetry.inputDb}
             clipping={telemetry.clipping}
-            inactive={!selected || telemetry.micMuted}
+            inactive={!receiving || telemetry.micMuted || telemetry.phoneMuted}
           />
           <LevelMeter
             label="Monitor level"
             level={telemetry.outputLevel}
             db={telemetry.outputDb}
             clipping={telemetry.clipping}
-            inactive={!telemetry.monitoring || !selected || telemetry.micMuted}
+            inactive={!telemetry.monitoring || !receiving || telemetry.micMuted || telemetry.phoneMuted}
           />
         </div>
+        </>}
       </section>}
 
       {/* Main Two-Column Setup & Controls */}
@@ -162,7 +162,7 @@ export function PhoneMicView({
         {/* Left: QR Code & Pairing */}
         <section className="surface" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div className="section-row-head" style={{ marginBottom: 0 }}>
-            <span className="section-title">Connect Your Phone</span>
+            <span className="section-title">Connect your phone</span>
             <div style={{ display: 'flex', gap: 4 }}>
               <button
                 className={`cat-pill ${!showUsb ? 'active' : ''}`}
@@ -192,7 +192,7 @@ export function PhoneMicView({
               </p>
               <button className="btn btn-primary btn-sm" onClick={onStartServer}>
                 <Power size={13} />
-                <span>Start Phone Bridge</span>
+                <span>Start bridge</span>
               </button>
             </div>
           ) : !showUsb && phoneMic ? (
@@ -253,7 +253,7 @@ export function PhoneMicView({
 
         {/* Right: Audio Routing & Controls */}
         <section className="surface" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <span className="section-title">{selected ? 'Phone audio' : 'Voice controls'}</span>
+          <span className="section-title">{selected ? 'Phone audio' : 'PC mic controls'}</span>
 
           <PrecisionSlider
             label="Mic gain"
@@ -290,10 +290,11 @@ export function PhoneMicView({
             <button
               className={`btn btn-sm ${telemetry.monitoring ? 'btn-tonal' : ''}`}
               style={{ flex: 1 }}
+              disabled={!telemetry.monitoring && !telemetry.micActive}
               onClick={onToggleMonitoring}
             >
               <Headphones size={13} />
-              <span>{telemetry.monitoring ? 'Stop Monitor' : 'Hear on PC'}</span>
+              <span>{telemetry.monitoring ? 'Stop monitoring' : 'Monitor'}</span>
             </button>
           </div>
 
@@ -306,7 +307,7 @@ export function PhoneMicView({
                   size={14}
                   style={{ color: telemetry.virtualMicEnabled ? 'var(--sage)' : 'var(--accent)' }}
                 />
-                <span style={{ fontWeight: 500, fontSize: 13 }}>Send to Discord / Valorant</span>
+                <span style={{ fontWeight: 500, fontSize: 13 }}>Set up VMic</span>
               </div>
 
               {virtualMic?.driverInstalled ? (
@@ -320,29 +321,18 @@ export function PhoneMicView({
               ) : (
                 <button className="btn btn-sm btn-primary" onClick={onInstallVirtualMic}>
                   <Download size={12} />
-                  <span>Install Driver</span>
+                  <span>Install driver</span>
                 </button>
               )}
             </div>
 
             <span className="section-meta">
               {virtualMic?.driverInstalled
-                ? telemetry.virtualMicEnabled
-                  ? `Active — pick "${virtualMic.captureDeviceName ?? 'Phosphorous Virtual Mic'}" as your Input Device in Discord or Valorant.`
-                  : `Driver ready ("${virtualMic.captureDeviceName ?? 'CABLE Output'}"). Turn on to stream your phone mic to apps.`
-                : 'Install the virtual mic driver so apps see Phosphorous Virtual Mic as an input device.'}
+                ? `Choose “${virtualMic.captureDeviceName}” as the microphone in your app. The virtual mic carries the selected source and soundboard clips.`
+                : 'Install the driver to use your voice and clips in other apps.'}
             </span>
 
-            {virtualMic?.driverInstalled && !virtualMic.brandedAsPhosphorous && (
-              <button
-                className="btn btn-sm btn-tonal"
-                style={{ alignSelf: 'flex-start' }}
-                onClick={onBrandVirtualMic}
-              >
-                <Sparkles size={12} />
-                <span>Rename to &ldquo;Phosphorous Virtual Mic&rdquo;</span>
-              </button>
-            )}
+            {virtualMic?.driverInstalled && <RenameMic mic={virtualMic} save={onRenameMic} />}
           </div>
 
           <div className="step-list" style={{ marginTop: 2 }}>
@@ -356,7 +346,7 @@ export function PhoneMicView({
             </div>
             <div className="step-item">
               <span className="step-num">3</span>
-              <span>When connected, Phosphorous automatically uses your phone as the active microphone.</span>
+              <span>Choose “Use phone mic” here. To switch back, select the PC mic in Studio.</span>
             </div>
           </div>
         </section>

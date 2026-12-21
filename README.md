@@ -10,11 +10,11 @@ Open the Windows executable or use `npm run tauri:dev` for the full app. Keep he
 
 Drop audio files onto the window or choose **Add starter sounds** for four locally generated WAV clips. Pin clips in Soundboard to put them first on the Studio page. The remaining slots fill from the library. Pinning a fifth item replaces the oldest pin. Keys **1–4** toggle pads while Studio has focus, except during form input. They are local shortcuts. The footer can stop all active clips.
 
-Phone mic starts a local bridge. Use it only on a trusted network and stop it after use. A connected phone and the selected microphone are separate states. Switch between connected sources on Voice. Virtual mic output needs a compatible virtual audio device.
+Phone mic starts a local bridge. Use it only on a trusted network and stop it after use. After connecting, select **Use phone mic** on the PC. Phosphorous remembers that choice. If the phone disconnects or stops sending audio, voice pauses. Reconnect to resume, or choose **Switch to PC mic** in Studio. Virtual mic output needs a compatible virtual audio device.
 
 ## Using the virtual microphone
 
-Choose your headset mic or connected phone as the source. Keep the local output on your headphones. Enable **Virtual mic**, then choose the device shown next to **App input** in your calling app. For standard VB-CABLE, Phosphorous sends to CABLE Input and the calling app records CABLE Output.
+Choose your headset mic or connected phone as the source. Keep the local output on your headphones. Enable **Virtual mic**, then choose the device shown next to **App input** in your calling app. For standard VB-CABLE, Phosphorous sends to CABLE Input and the calling app records CABLE Output. **Settings → Set up VMic → Rename mic** changes the Windows recording device name. Studio shows the sources routed to the virtual mic, even when you are monitoring locally.
 
 **Mic gain** sets your voice level in the virtual cable. **Monitor gain** sets local monitoring and recorded test playback only. Zero monitor gain still sends your voice. Mute silences your voice while soundboard clips can continue. Turn off Virtual mic to stop sending both through that route.
 

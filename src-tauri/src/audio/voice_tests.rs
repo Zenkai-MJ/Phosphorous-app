@@ -72,7 +72,7 @@ fn vb_cable_round_trip() {
     assert!(!voice.status().mic_active, "Routing in standby started capture");
     assert_eq!(voice.status().virtual_mic_device_name.as_deref(), Some(RENDER));
     // Connect a phone after the route is already open, as on a restored profile.
-    voice.set_phone_mic_mode(true, None);
+    voice.set_phone_mic_mode(true);
     voice.set_phone_sample_rate(48_000);
     // Barrier for the asynchronous sample-rate change.
     voice.set_monitoring(false, None).unwrap();
@@ -109,4 +109,22 @@ fn missing_virtual_device_never_activates_default_output() {
     let state = engine.status();
     assert!(!state.virtual_mic_enabled);
     assert!(!state.mic_active);
+}
+
+#[test]
+fn stalled_phone_does_not_expose_a_running_hardware_mic() {
+    let voice = VoiceEngine::new(1., 1.);
+    voice.set_phone_mic_mode(true);
+    voice.set_monitoring(false, None).unwrap();
+    // Model a late hardware callback while the phone is selected.
+    voice.shared.mic_active.store(true, Ordering::Relaxed);
+    voice.ingest_phone_pcm(&[0.4; 64], 48000);
+    *voice.shared.last_phone_audio.lock() = Some(std::time::Instant::now() - Duration::from_secs(2));
+    assert!(!voice.status().mic_active);
+    assert_eq!(voice.telemetry().input_level, 0.);
+    voice.ingest_phone_pcm(&[0.; 64], 48000);
+    assert!(voice.telemetry().mic_active);
+    voice.clear_phone_audio();
+    assert!(!voice.telemetry().mic_active);
+    assert!(voice.is_phone_mic_mode());
 }

@@ -1,3 +1,4 @@
+import { RenameMic } from '@/components/RenameMic';
 import {
   AlertTriangle,
   Circle,
@@ -10,7 +11,6 @@ import {
   Radio,
   RefreshCw,
   Smartphone,
-  Sparkles,
   Square,
   Volume2,
 } from 'lucide-react';
@@ -38,7 +38,7 @@ interface VoiceViewProps {
   onToggleVirtualMic: () => void;
   onSetVoiceSource: (source: 'hardware' | 'phone') => void;
   onInstallVirtualMic: () => void;
-  onBrandVirtualMic: () => void;
+  onRenameMic: (current: string, name: string) => Promise<void>;
   onToggleMic: () => void;
   onToggleMute: () => void;
   onToggleMonitoring: () => void;
@@ -61,7 +61,7 @@ export function VoiceView({
   onToggleVirtualMic,
   onSetVoiceSource,
   onInstallVirtualMic,
-  onBrandVirtualMic,
+  onRenameMic,
   onToggleMic,
   onToggleMute,
   onToggleMonitoring,
@@ -83,6 +83,9 @@ export function VoiceView({
   const activeSource = telemetry.voiceSource === 'phone' ? 'phone' : 'hardware';
   const hasMic = activeSource === 'phone' ? telemetry.phoneMicConnected : devices.inputs.length > 0;
   const hasOutput = devices.outputs.length > 0;
+  const phoneStatus = !telemetry.phoneMicConnected ? 'Disconnected'
+    : !telemetry.micActive ? 'Waiting for audio'
+    : telemetry.phoneMuted ? 'Muted on phone' : 'Phone mic';
   const driverInstalled = Boolean(virtualMic?.driverInstalled);
   const captureName = virtualMic?.captureDeviceName ?? 'Phosphorous Virtual Mic';
 
@@ -111,7 +114,7 @@ export function VoiceView({
             disabled={!hasMic || activeSource === 'phone'}
           >
             <Power size={14} />
-            <span>{telemetry.micActive ? 'Mic Active' : 'Enable Mic'}</span>
+            <span>{activeSource === 'phone' ? phoneStatus : telemetry.micActive ? 'Stop mic' : 'Enable mic'}</span>
           </button>
         </div>
       </div>
@@ -130,7 +133,7 @@ export function VoiceView({
           <AlertTriangle size={16} />
           <span>
             {!hasMic
-              ? 'No microphone detected. Connect a mic, or use Phone mic.'
+              ? activeSource === 'phone' ? 'Voice paused. Reconnect your phone or select the PC mic.' : 'Connect a PC mic or choose Phone mic.'
               : voice.lastError}
           </span>
         </div>
@@ -141,14 +144,14 @@ export function VoiceView({
         <Oscilloscope
           waveform={telemetry.waveform}
           active={telemetry.micActive}
-          muted={telemetry.micMuted}
+          muted={telemetry.micMuted || (activeSource === 'phone' && telemetry.phoneMuted)}
           monitoring={telemetry.monitoring}
           phoneConnected={activeSource === 'phone' && telemetry.phoneMicConnected}
         />
 
         <div className="cols-2">
           <LevelMeter
-            label={telemetry.virtualMicEnabled ? "Mic signal · sent to virtual mic" : "Input signal"}
+            label="Mic level"
             level={telemetry.inputLevel}
             db={telemetry.inputDb}
             clipping={telemetry.clipping}
@@ -175,7 +178,7 @@ export function VoiceView({
                 onClick={() => onSetVoiceSource('hardware')}
               >
                 <Mic size={11} style={{ marginRight: 5, verticalAlign: 'middle' }} />
-                PC Mic
+                PC mic
               </button>
               <button
                 className={`cat-pill ${activeSource === 'phone' ? 'active' : ''}`}
@@ -189,7 +192,7 @@ export function VoiceView({
           </div>
 
           <PrecisionSlider
-            label="Microphone volume"
+            label="Mic gain"
             icon={<Mic size={13} style={{ color: 'var(--accent)' }} />}
             value={voice.micVolume}
             min={0}
@@ -214,7 +217,7 @@ export function VoiceView({
 
           <div>
             <label className="field-label" htmlFor="voice-input-select">
-              PC input microphone
+              PC mic
             </label>
             <select
               id="voice-input-select"
@@ -260,7 +263,7 @@ export function VoiceView({
         </section>
 
         <section className="surface" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          {/* Phosphorous Virtual Mic (For Discord / Valorant / OBS) */}
+          {/* Virtual mic */}
           <div className="surface-inset" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -268,7 +271,7 @@ export function VoiceView({
                   size={15}
                   style={{ color: telemetry.virtualMicEnabled ? 'var(--sage)' : 'var(--accent)' }}
                 />
-                <span style={{ fontWeight: 500, fontSize: 13.5 }}>Phosphorous Virtual Mic</span>
+                <span style={{ fontWeight: 500, fontSize: 13.5 }}>Set up VMic</span>
               </div>
               {driverInstalled && (
                 <button
@@ -285,12 +288,12 @@ export function VoiceView({
             {!driverInstalled ? (
               <>
                 <p className="section-meta" style={{ lineHeight: 1.45 }}>
-                  Install the virtual audio driver so Discord and games show <strong style={{ color: 'var(--text-primary)' }}>Phosphorous Virtual Mic</strong> as an input device.
+                  Install the virtual mic driver to use your voice and clips in other apps.
                 </p>
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button className="btn btn-sm btn-primary" onClick={onInstallVirtualMic}>
                     <Download size={13} />
-                    <span>Install Virtual Mic Driver</span>
+                    <span>Install driver</span>
                   </button>
                   <button className="btn btn-sm" onClick={onRefreshDevices}>
                     <RefreshCw size={13} />
@@ -303,16 +306,11 @@ export function VoiceView({
                 <p className="section-meta" style={{ lineHeight: 1.45 }}>
                   {telemetry.virtualMicEnabled
                     ? `Select "${captureName}" as your app’s input. Mic gain controls your voice there. Monitor gain only changes what you hear.`
-                    : `Driver ready ("${captureName}"). Turn the switch on to stream your selected voice source and soundboard into apps.`}
+                    : `Turn on the virtual mic, then select “${captureName}” as the microphone in your app.`}
                 </p>
 
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  {!virtualMic?.brandedAsPhosphorous && (
-                    <button className="btn btn-sm btn-tonal" onClick={onBrandVirtualMic}>
-                      <Sparkles size={13} />
-                      <span>Rename to &ldquo;Phosphorous Virtual Mic&rdquo;</span>
-                    </button>
-                  )}
+                  {virtualMic && <RenameMic mic={virtualMic} save={onRenameMic} />}
 
                   {devices.outputs.filter((d) => d.isVirtual).length > 1 && (
                     <select
@@ -346,7 +344,7 @@ export function VoiceView({
             <button
               className={`btn btn-sm ${telemetry.monitoring ? 'btn-tonal' : ''}`}
               onClick={onToggleMonitoring}
-              disabled={!hasMic || !hasOutput}
+              disabled={!telemetry.monitoring && (!hasMic || !hasOutput)}
             >
               <Headphones size={13} />
               <span>{telemetry.monitoring ? 'Stop' : 'Listen'}</span>
@@ -376,7 +374,7 @@ export function VoiceView({
                 className={`btn btn-sm ${telemetry.testRecording ? 'btn-danger' : ''}`}
                 style={{ flex: 1 }}
                 onClick={onToggleTestRecord}
-                disabled={!hasMic}
+                disabled={!hasMic && !telemetry.testRecording}
               >
                 {telemetry.testRecording ? (
                   <>

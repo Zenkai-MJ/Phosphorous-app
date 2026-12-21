@@ -1,5 +1,5 @@
 use std::net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket};
-use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::Arc;
 
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
@@ -26,6 +26,7 @@ const DEFAULT_USB_PORT: u16 = 8766;
 pub struct PhoneMicStatus {
     pub server_running: bool,
     pub connected: bool,
+    pub muted: bool,
     pub active_as_mic: bool,
     pub device_name: Option<String>,
     pub sample_rate: u32,
@@ -41,10 +42,11 @@ pub struct PhoneMicStatus {
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct MobileHello {
+struct MobileControl {
     #[serde(rename = "type")]
     msg_type: String,
     device: Option<String>,
+    muted: Option<bool>,
     sample_rate: Option<u32>,
 }
 
@@ -53,13 +55,33 @@ struct BridgeRuntime {
     usb_handle: Handle,
 }
 
+#[derive(Default)]
+struct Session {
+    id: u64,
+    connected: bool,
+    device: Option<String>,
+    packets: u64,
+    muted: bool,
+}
+
+impl Session {
+    fn reset(&mut self, voice: &VoiceEngine, connected: bool) {
+        voice.clear_phone_audio();
+        *self = Self { id: self.id.wrapping_add(1), connected, ..Self::default() };
+    }
+
+    fn disconnect(&mut self, voice: &VoiceEngine, id: u64) {
+        if self.id == id {
+            self.reset(voice, false);
+        }
+    }
+}
+
 struct SharedBridgeState {
     voice: Arc<VoiceEngine>,
     server_running: AtomicBool,
-    connected: AtomicBool,
+    session: Mutex<Session>,
     sample_rate: AtomicU32,
-    packets_received: AtomicU64,
-    device_name: Mutex<Option<String>>,
     local_ip: Mutex<String>,
     https_port: AtomicU32,
     usb_port: AtomicU32,
@@ -92,10 +114,8 @@ impl PhoneMicBridge {
         let shared = Arc::new(SharedBridgeState {
             voice,
             server_running: AtomicBool::new(false),
-            connected: AtomicBool::new(false),
+            session: Mutex::new(Session::default()),
             sample_rate: AtomicU32::new(48_000),
-            packets_received: AtomicU64::new(0),
-            device_name: Mutex::new(None),
             local_ip: Mutex::new(ip),
             https_port: AtomicU32::new(DEFAULT_HTTPS_PORT as u32),
             usb_port: AtomicU32::new(DEFAULT_USB_PORT as u32),
@@ -188,10 +208,7 @@ impl PhoneMicBridge {
             rt_handles.usb_handle.shutdown();
         }
         self.shared.server_running.store(false, Ordering::Relaxed);
-        self.shared.connected.store(false, Ordering::Relaxed);
-        self.shared.packets_received.store(0, Ordering::Relaxed);
-        *self.shared.device_name.lock() = None;
-        self.shared.voice.set_phone_mic_mode(false, None);
+        self.shared.session.lock().reset(&self.shared.voice, false);
         self.status()
     }
 
@@ -199,13 +216,15 @@ impl PhoneMicBridge {
         let ip = self.shared.local_ip.lock().clone();
         let https_port = self.shared.https_port.load(Ordering::Relaxed) as u16;
         let usb_port = self.shared.usb_port.load(Ordering::Relaxed) as u16;
+        let session = self.shared.session.lock();
         PhoneMicStatus {
             server_running: self.shared.server_running.load(Ordering::Relaxed),
-            connected: self.shared.connected.load(Ordering::Relaxed),
+            connected: session.connected,
+            muted: session.muted,
             active_as_mic: self.shared.voice.is_phone_mic_mode(),
-            device_name: self.shared.device_name.lock().clone(),
+            device_name: session.device.clone(),
             sample_rate: self.shared.sample_rate.load(Ordering::Relaxed),
-            packets_received: self.shared.packets_received.load(Ordering::Relaxed),
+            packets_received: session.packets,
             connect_url: format!("https://{ip}:{https_port}"),
             usb_url: format!("http://localhost:{usb_port}"),
             local_ip: ip,
@@ -229,36 +248,48 @@ async fn ws_handler(
 }
 
 async fn handle_phone_socket(mut socket: WebSocket, state: Arc<SharedBridgeState>) {
-    state.connected.store(true, Ordering::Relaxed);
-    state.packets_received.store(0, Ordering::Relaxed);
-    *state.device_name.lock() = Some("Phone".to_string());
-    state
-        .voice
-        .set_phone_mic_mode(true, Some("Phone Mic".to_string()));
-
+    let id = {
+        let mut session = state.session.lock();
+        if !state.server_running.load(Ordering::Relaxed) {
+            return;
+        }
+        session.reset(&state.voice, true);
+        state.sample_rate.store(48_000, Ordering::Relaxed);
+        session.id
+    };
     let mut current_rate: u32 = 48_000;
     let mut f32_buf: Vec<f32> = Vec::with_capacity(2048);
 
-    while let Some(Ok(msg)) = socket.recv().await {
+    loop {
+        let incoming = tokio::time::timeout(std::time::Duration::from_secs(1), socket.recv()).await;
+        let mut session = state.session.lock();
+        if session.id != id {
+            return;
+        }
+        let msg = match incoming {
+            Ok(Some(Ok(msg))) => msg,
+            Err(_) => continue,
+            _ => break,
+        };
         match msg {
             Message::Text(text) => {
-                if let Ok(hello) = serde_json::from_str::<MobileHello>(&text) {
-                    if hello.msg_type == "hello" {
+                if let Ok(hello) = serde_json::from_str::<MobileControl>(&text) {
+                    if hello.msg_type == "mute" {
+                        session.muted = hello.muted.unwrap_or(false);
+                        if session.muted { state.voice.clear_phone_audio(); }
+                    } else if hello.msg_type == "hello" {
                         if let Some(rate) = hello.sample_rate {
                             current_rate = rate.clamp(8_000, 96_000);
                             state.sample_rate.store(current_rate, Ordering::Relaxed);
                         }
                         if let Some(dev) = hello.device {
-                            let label = format!("{dev} (Phone Mic)");
-                            *state.device_name.lock() = Some(dev);
-                            state.voice.set_phone_mic_mode(true, Some(label));
+                            session.device = Some(dev);
                         }
-                        state.voice.set_phone_sample_rate(current_rate);
                     }
                 }
             }
             Message::Binary(bytes) => {
-                if bytes.len() < 2 {
+                if bytes.len() < 2 || bytes.len() % 2 != 0 {
                     continue;
                 }
                 f32_buf.clear();
@@ -266,7 +297,10 @@ async fn handle_phone_socket(mut socket: WebSocket, state: Arc<SharedBridgeState
                     let s = i16::from_le_bytes([chunk[0], chunk[1]]);
                     f32_buf.push(s as f32 / 32768.0);
                 }
-                state.packets_received.fetch_add(1, Ordering::Relaxed);
+                session.packets += 1;
+                if !state.voice.is_phone_mic_mode() { continue; }
+                if session.muted { f32_buf.fill(0.0); }
+                state.voice.set_phone_sample_rate(current_rate);
                 state.voice.ingest_phone_pcm(&f32_buf, current_rate);
             }
             Message::Close(_) => break,
@@ -274,9 +308,7 @@ async fn handle_phone_socket(mut socket: WebSocket, state: Arc<SharedBridgeState
         }
     }
 
-    state.connected.store(false, Ordering::Relaxed);
-    *state.device_name.lock() = None;
-    state.voice.set_phone_mic_mode(false, None);
+    state.session.lock().disconnect(&state.voice, id);
 }
 
 pub fn detect_local_ip() -> String {
@@ -355,7 +387,7 @@ mod tests {
     #[test]
     fn phone_pcm_feeds_voice_engine_meters_and_waveform() {
         let voice = Arc::new(VoiceEngine::new(1.0, 1.0));
-        voice.set_phone_mic_mode(true, Some("Test Phone".into()));
+        voice.set_phone_mic_mode(true);
 
         // Feed a 440Hz sine wave simulating incoming mobile PCM frames
         let samples: Vec<f32> = (0..1024)
@@ -369,9 +401,82 @@ mod tests {
         assert!(snap.output_level > 0.4);
         assert!(snap.waveform.iter().any(|&v| v.abs() > 0.1));
 
-        voice.set_phone_mic_mode(false, None);
+        voice.set_phone_mic_mode(false);
         assert!(!voice.telemetry().mic_active);
         assert_eq!(voice.status().input_device_name, None);
+    }
+
+    #[test]
+    fn disconnect_and_replacement_keep_phone_selected_until_explicit_switch() {
+        let voice = VoiceEngine::new(1., 1.);
+        let mut session = Session::default();
+        voice.set_phone_mic_mode(true);
+        session.reset(&voice, true);
+        let old = session.id;
+        assert!(!voice.telemetry().mic_active);
+        voice.ingest_phone_pcm(&[0.5; 128], 48000);
+        assert!(voice.telemetry().mic_active);
+        session.reset(&voice, true);
+        assert!(!voice.telemetry().mic_active);
+        voice.ingest_phone_pcm(&[0.5; 128], 48000);
+        session.disconnect(&voice, old);
+        assert!(session.connected && voice.telemetry().mic_active);
+        session.disconnect(&voice, session.id);
+        assert!(voice.is_phone_mic_mode());
+        assert!(!voice.status().mic_active);
+        assert_eq!(voice.telemetry().input_level, 0.);
+        assert!(voice.telemetry().waveform.iter().all(|&s| s == 0.));
+        voice.set_phone_mic_mode(false);
+        session.reset(&voice, true);
+        voice.ingest_phone_pcm(&[0.5; 128], 48000);
+        assert!(!voice.telemetry().mic_active);
+    }
+
+    #[test]
+    fn loopback_phone_stream_disconnect_mute_and_reconnect() {
+        use futures_util::SinkExt;
+        use tokio_tungstenite::{connect_async, tungstenite::Message as Frame};
+        use tokio::time::{sleep, timeout, Duration};
+
+        let voice = Arc::new(VoiceEngine::new(1., 1.));
+        let bridge = PhoneMicBridge::new(voice.clone());
+        bridge.shared.server_running.store(true, Ordering::Relaxed);
+        bridge.rt.block_on(async {
+            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("ws://{}/ws", listener.local_addr().unwrap());
+            let router = Router::new().route("/ws", get(ws_handler)).with_state(bridge.shared.clone());
+            let server = tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+            async fn wait_for(condition: impl Fn() -> bool) {
+                timeout(Duration::from_secs(3), async {
+                    while !condition() { sleep(Duration::from_millis(10)).await; }
+                }).await.expect("phone transition timed out");
+            }
+            let pcm = || Frame::Binary(vec![64; 2048].into());
+            let (mut phone, _) = connect_async(&url).await.unwrap();
+            phone.send(Frame::Text(r#"{"type":"hello","device":"Test","sampleRate":44100}"#.into())).await.unwrap();
+            wait_for(|| bridge.status().sample_rate == 44100).await;
+            assert!(!voice.is_phone_mic_mode());
+            voice.set_phone_mic_mode(true);
+            assert!(!voice.telemetry().mic_active);
+            phone.send(pcm()).await.unwrap();
+            wait_for(|| voice.telemetry().input_level > 0.).await;
+            assert_eq!(voice.status().input_sample_rate, 44100);
+            phone.send(Frame::Text(r#"{"type":"mute","muted":true}"#.into())).await.unwrap();
+            phone.send(pcm()).await.unwrap();
+            wait_for(|| bridge.status().packets_received == 2).await;
+            assert!(bridge.status().muted && voice.telemetry().mic_active);
+            assert_eq!(voice.telemetry().input_level, 0.);
+            phone.close(None).await.unwrap();
+            wait_for(|| !bridge.status().connected).await;
+            assert!(voice.is_phone_mic_mode() && !voice.telemetry().mic_active);
+            let (mut next, _) = connect_async(&url).await.unwrap();
+            next.send(pcm()).await.unwrap();
+            wait_for(|| voice.telemetry().input_level > 0.).await;
+            bridge.stop();
+            assert!(!bridge.status().connected && !voice.telemetry().mic_active);
+            assert!(voice.is_phone_mic_mode());
+            server.abort();
+        });
     }
 
     #[test]

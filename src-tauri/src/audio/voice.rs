@@ -54,6 +54,7 @@ struct SharedVoiceState {
     virtual_mic_enabled: AtomicBool,
     phone_mic_mode: AtomicBool,
     phone_sample_rate: AtomicU32,
+    last_phone_audio: Mutex<Option<std::time::Instant>>,
     test_recording: AtomicBool,
     test_playing: AtomicBool,
     mic_volume: AtomicF32,
@@ -149,6 +150,7 @@ impl VoiceEngine {
             monitoring: AtomicBool::new(false),
             virtual_mic_enabled: AtomicBool::new(false),
             phone_mic_mode: AtomicBool::new(false),
+            last_phone_audio: Mutex::new(None),
             phone_sample_rate: AtomicU32::new(48_000),
             test_recording: AtomicBool::new(false),
             test_playing: AtomicBool::new(false),
@@ -299,9 +301,12 @@ impl VoiceEngine {
         self.shared.phone_mic_mode.load(Ordering::Relaxed)
     }
 
-    pub fn set_phone_mic_mode(&self, active: bool, _label: Option<String>) {
-        // Keep hardware stream state and metadata intact while the phone takes over.
+    pub fn set_phone_mic_mode(&self, active: bool) {
+        // Gate the PC callback immediately. The audio worker releases the stream.
         let previous = self.shared.phone_mic_mode.swap(active, Ordering::Relaxed);
+        if active != previous {
+            self.clear_phone_audio();
+        }
         if active && !previous {
             self.shared.meta.lock().last_error = None;
             let rate = self.shared.phone_sample_rate.load(Ordering::Relaxed);
@@ -329,7 +334,28 @@ impl VoiceEngine {
         if !self.shared.phone_mic_mode.load(Ordering::Relaxed) {
             return;
         }
+        if mono.is_empty() {
+            return;
+        }
+        *self.shared.last_phone_audio.lock() = Some(std::time::Instant::now());
         process_audio_block(&self.shared, mono, sample_rate as usize);
+    }
+
+    pub fn clear_phone_audio(&self) {
+        *self.shared.last_phone_audio.lock() = None;
+        if self.is_phone_mic_mode() {
+            self.shared.input_rms.store(0.0);
+            self.shared.output_rms.store(0.0);
+        }
+    }
+
+    fn capture_active(&self) -> bool {
+        if self.is_phone_mic_mode() {
+            self.shared.last_phone_audio.lock()
+                .is_some_and(|last| last.elapsed() < std::time::Duration::from_secs(1))
+        } else {
+            self.shared.mic_active.load(Ordering::Relaxed)
+        }
     }
 
     pub fn status(&self) -> VoiceStatus {
@@ -341,8 +367,7 @@ impl VoiceEngine {
         };
 
         VoiceStatus {
-            mic_active: self.shared.mic_active.load(Ordering::Relaxed)
-                || self.shared.phone_mic_mode.load(Ordering::Relaxed),
+            mic_active: self.capture_active(),
             mic_muted: self.shared.mic_muted.load(Ordering::Relaxed),
             monitoring: self.shared.monitoring.load(Ordering::Relaxed),
             virtual_mic_enabled: self.shared.virtual_mic_enabled.load(Ordering::Relaxed),
@@ -374,8 +399,7 @@ impl VoiceEngine {
     }
 
     pub fn telemetry(&self) -> VoiceTelemetrySnapshot {
-        let mic_active = self.shared.mic_active.load(Ordering::Relaxed)
-            || self.shared.phone_mic_mode.load(Ordering::Relaxed);
+        let mic_active = self.capture_active();
         let mic_muted = self.shared.mic_muted.load(Ordering::Relaxed);
         let monitoring = self.shared.monitoring.load(Ordering::Relaxed);
         let virtual_mic_enabled = self.shared.virtual_mic_enabled.load(Ordering::Relaxed);
@@ -691,6 +715,10 @@ fn voice_worker_loop(shared: Arc<SharedVoiceState>, rx: mpsc::Receiver<VoiceCmd>
             }
 
             VoiceCmd::ResyncOutputsForPhone { sample_rate } => {
+                if shared.phone_mic_mode.load(Ordering::Relaxed) {
+                    input_stream = None;
+                    shared.mic_active.store(false, Ordering::Relaxed);
+                }
                 let in_rate = sample_rate.max(8_000);
                 if shared.monitoring.load(Ordering::Relaxed) {
                     monitor_stream = None;

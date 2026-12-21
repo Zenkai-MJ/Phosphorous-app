@@ -70,14 +70,22 @@ export function DashboardView({ app, pads, navigate }: {
   const { devices, voice, settings, telemetry: t, virtualMic } = app;
   const phone = t.voiceSource === 'phone';
   const ready = phone ? t.phoneMicConnected : !!devices.inputs.length;
-  const live = ready && t.micActive && !t.micMuted;
+  const phoneMuted = phone && t.phoneMuted;
+  const live = ready && t.micActive && !t.micMuted && !phoneMuted;
+  const status = phone && !ready ? 'Phone disconnected' : phone && !t.micActive ? 'Waiting for audio'
+    : !ready ? 'No PC mic' : !t.micActive ? 'Standby' : phoneMuted ? 'Muted on phone'
+    : t.micMuted ? 'Mic muted' : !voice.micVolume ? 'Mic gain at zero' : phone ? 'Phone live' : 'PC mic live';
+  const sendingVoice = live && voice.micVolume > 0;
+  const send = !t.virtualMicEnabled ? 'Off' : sendingVoice
+    ? (phone ? 'Phone mic' : 'PC mic') + (t.sendingClips ? ' + clips' : '')
+    : t.sendingClips ? 'Clips only' : 'Idle · clips ready';
   const Source = phone ? Smartphone : Mic;
   return <div className="workspace studio">
     <div className="page-head">
       <div className="cluster">
         <h1 className="page-title">Studio</h1>
-        <span className="live-tag" role="status"><i className={`signal-dot ${t.micMuted ? 'danger' : live ? 'active' : ''}`}/>
-          {app.loading ? 'Starting' : !ready ? 'No input' : !t.micActive ? 'Standby' : t.micMuted ? 'Muted' : 'Live'}
+        <span className="live-tag" role="status"><i className={`signal-dot ${t.micMuted || phoneMuted ? 'danger' : live ? 'active' : ''}`}/>
+          {app.loading ? 'Starting' : status}
         </span>
       </div>
       <div className="page-actions">
@@ -95,7 +103,9 @@ export function DashboardView({ app, pads, navigate }: {
         {phone ? <button className="btn" onClick={() => app.setVoiceSource('hardware')} disabled={!devices.inputs.length}>Switch to PC mic</button> :
           <Device label="Input device" devices={devices.inputs} value={settings.inputDeviceId ?? voice.inputDeviceId} select={app.selectInputDevice}/>}
         <PrecisionSlider label="Mic gain" value={voice.micVolume} onChange={app.setMicVolume} accent="sage"/>
-        {!ready ? <button className="btn" onClick={() => navigate('phone-mic')}><Smartphone size={14}/>Connect phone</button>
+        {!ready || (phone && !t.micActive) ? <button className="btn" onClick={() => navigate('phone-mic')}>
+          <Smartphone size={14}/>{!phone ? 'Connect phone' : ready ? 'Check phone' : 'Reconnect phone'}
+        </button>
           : !t.micActive ? <button className="btn btn-primary" onClick={app.toggleMic}>Enable mic</button>
           : <button className={`btn ${t.micMuted ? 'btn-danger' : ''}`} onClick={app.toggleMute}>
             {t.micMuted ? <Mic size={15}/> : <MicOff size={15}/>}{t.micMuted ? 'Unmute' : 'Mute'}</button>}
@@ -118,15 +128,15 @@ export function DashboardView({ app, pads, navigate }: {
     </div>
     <div className="routing">
       <Radio size={17}/><strong>Virtual mic</strong>
-      <span>{virtualMic?.driverInstalled
+      <span title={virtualMic?.captureDeviceName ?? undefined}>{virtualMic?.driverInstalled
         ? `App input · ${virtualMic.captureDeviceName ?? 'Phosphorous Virtual Mic'}`
         : 'Route your voice and clips to other apps'}</span>
-      {t.virtualMicEnabled && <div className="send-status">
-        <i className={`signal-dot ${live && voice.micVolume > 0 ? 'active' : ''}`}/>
-        {!live || !voice.micVolume ? 'Clips only' : 'Voice + clips'}
+      {virtualMic?.driverInstalled && <div className="send-status" role="status" aria-label="Virtual mic output">
+        <i className={`signal-dot ${t.virtualMicEnabled && (sendingVoice || t.sendingClips) ? 'active' : ''}`}/>
+        {t.virtualMicEnabled && (sendingVoice || t.sendingClips) ? 'Sending · ' : ''}{send}
       </div>}
       {virtualMic?.driverInstalled ? <button role="switch" aria-checked={t.virtualMicEnabled} aria-label="Virtual microphone" className={`switch ${t.virtualMicEnabled ? 'on' : ''}`} onClick={app.toggleVirtualMic}/>
-      : <button className="btn btn-sm" onClick={() => navigate('settings')}>Set up <ArrowUpRight size={13}/></button>}
+      : <button className="btn btn-sm" onClick={() => navigate('settings')}>Set up VMic <ArrowUpRight size={13}/></button>}
     </div>
     <section className="bank">
       <div className="section-row-head"><h2>Quick pads</h2>

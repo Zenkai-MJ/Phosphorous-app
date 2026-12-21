@@ -206,6 +206,11 @@ impl SoundboardEngine {
         self.shared.virtual_voices.lock().clear();
     }
 
+    pub fn sending_clips(&self) -> bool {
+        self.shared.master_volume.load() > 0.0
+            && self.shared.virtual_voices.lock().iter().any(|v| v.clip_volume > 0.0)
+    }
+
     pub fn active_playbacks(&self) -> Vec<ActivePlaybackInfo> {
         let voices = self.shared.voices.lock();
         voices
@@ -481,4 +486,34 @@ fn soft_clip(x: f32) -> f32 {
     } else {
         x.tanh()
     }
+}
+
+#[test]
+fn clip_status_tracks_the_virtual_mix_independently_of_local_playback() {
+    let board = SoundboardEngine::new(1.);
+    let make_clip = || PlayingVoice {
+        clip_id: "test".into(),
+        audio: Arc::new(DecodedAudio {
+            stereo_samples: vec![0.2; 32],
+            sample_rate: 48000,
+            original_channels: 2,
+            duration_secs: 16. / 48000.,
+            waveform: vec![],
+        }),
+        frame_pos: 0.,
+        clip_volume: 1.,
+    };
+    board.shared.voices.lock().push(make_clip());
+    assert!(!board.sending_clips());
+    board.shared.virtual_voices.lock().push(make_clip());
+    assert!(board.sending_clips());
+    board.set_master_volume(0.);
+    assert!(!board.sending_clips());
+    board.set_master_volume(1.);
+    board.set_clip_volume("test", 0.);
+    assert!(!board.sending_clips());
+    board.set_clip_volume("test", 1.);
+    assert!(board.sending_clips());
+    board.stop_clip("test");
+    assert!(!board.sending_clips());
 }

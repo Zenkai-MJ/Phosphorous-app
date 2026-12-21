@@ -114,6 +114,8 @@ pub struct AudioTelemetry {
     pub monitoring: bool,
     pub virtual_mic_enabled: bool,
     pub voice_source: String, // "hardware" | "phone"
+    pub sending_clips: bool,
+    pub phone_muted: bool,
     pub phone_mic_connected: bool,
     pub phone_mic_device: Option<String>,
     pub phone_packets: u64,
