@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
-import { Minus, Square, Copy, X } from 'lucide-react';
+import { Minus, Square, Copy, X, Sun, Moon } from 'lucide-react';
 
 import { AudioLines, Grid2X2, Mic, MicOff, Settings, Smartphone, PanelsTopLeft } from 'lucide-react';
 import { isTauri } from '@tauri-apps/api/core';
@@ -20,6 +20,14 @@ export function TitleBar({ section, navigate, telemetry, toggleMute }: {
   telemetry: AudioTelemetry;
   toggleMute: () => void;
 }) {
+  const [light, setLight] = useState(() => document.documentElement.classList.contains('light'));
+  const themeLabel = light ? 'Switch to dark mode' : 'Switch to light mode';
+  function toggleTheme() {
+    const next = light ? 'dark' : 'light';
+    document.documentElement.classList.replace(light ? 'light' : 'dark', next);
+    setLight(!light);
+    try { localStorage.setItem('studio.theme', next); } catch { /* Current session only */ }
+  }
   const tabsRef = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const nav = tabsRef.current!;
@@ -80,6 +88,9 @@ export function TitleBar({ section, navigate, telemetry, toggleMute }: {
         <button className="win-btn" aria-pressed={telemetry.micMuted} disabled={!telemetry.micActive}
           aria-label={muteLabel} title={muteLabel} onClick={toggleMute}>
           {telemetry.micMuted || phoneMuted ? <MicOff size={16} color="var(--coral)"/> : <Mic size={16} color={telemetry.micActive ? 'var(--sage)' : undefined}/>}
+        </button>
+        <button className="win-btn theme-toggle" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel}>
+          {light ? <Moon size={16}/> : <Sun size={16}/>}
         </button>
         <button className="win-btn" title="Settings" aria-label="Settings" aria-current={section === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}><Settings size={16}/></button>
         {isTauri() && <>

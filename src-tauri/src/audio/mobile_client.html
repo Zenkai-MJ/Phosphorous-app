@@ -1,506 +1,428 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#131314" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>Phosphorous Phone Mic</title>
-  <style>
-    :root {
-      --bg: #131314;
-      --surface: #1e1f20;
-      --surface-2: #282a2c;
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #e3e3e3;
-      --muted: #9aa0a6;
-      --blue: #8ab4f8;
-      --blue-bg: rgba(138, 180, 248, 0.14);
-      --green: #81c995;
-      --red: #f28b82;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      min-height: 100dvh;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: 28px 20px 32px;
-    }
-    .header {
-      width: 100%;
-      max-width: 400px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-weight: 600;
-      font-size: 16px;
-      letter-spacing: -0.01em;
-    }
-    .badge {
-      font-size: 12px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-    .dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--muted);
-    }
-    .badge.live { color: var(--green); border-color: rgba(129, 201, 149, 0.35); }
-    .badge.live .dot { background: var(--green); }
-    .badge.muted { color: var(--red); border-color: rgba(242, 139, 130, 0.35); }
-    .badge.muted .dot { background: var(--red); }
-
-    .center {
-      width: 100%;
-      max-width: 400px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 24px;
-      my: auto;
-    }
-    .ring-wrap {
-      position: relative;
-      width: 196px;
-      height: 196px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .level-ring {
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      background: radial-gradient(circle, rgba(138, 180, 248, 0.22) 0%, transparent 72%);
-      transform: scale(0.85);
-      transition: transform 60ms linear, opacity 140ms ease;
-      opacity: 0;
-      pointer-events: none;
-    }
-    .mic-btn {
-      position: relative;
-      z-index: 2;
-      width: 148px;
-      height: 148px;
-      border-radius: 50%;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 15px;
-      font-weight: 600;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      cursor: pointer;
-      transition: transform 120ms ease, background 160ms ease, border-color 160ms ease;
-    }
-    .mic-btn:active { transform: scale(0.96); }
-    .mic-btn.live {
-      background: var(--blue-bg);
-      border-color: rgba(138, 180, 248, 0.55);
-      color: var(--blue);
-    }
-    .mic-btn.muted {
-      background: rgba(242, 139, 130, 0.14);
-      border-color: rgba(242, 139, 130, 0.55);
-      color: var(--red);
-    }
-    .status-text {
-      text-align: center;
-      font-size: 14px;
-      color: var(--muted);
-      min-height: 22px;
-    }
-    .meter-track {
-      width: 100%;
-      height: 6px;
-      border-radius: 999px;
-      background: var(--surface);
-      overflow: hidden;
-    }
-    .meter-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--blue), var(--green));
-      border-radius: 999px;
-      transition: width 45ms linear;
-    }
-    .controls {
-      width: 100%;
-      max-width: 400px;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 16px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 14px;
-    }
-    .row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
-    .btn-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-    }
-    .pill-btn {
-      padding: 11px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 13px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .pill-btn.active {
-      background: var(--blue-bg);
-      border-color: rgba(138, 180, 248, 0.5);
-      color: var(--blue);
-    }
-    .pill-btn.danger {
-      background: rgba(242, 139, 130, 0.14);
-      border-color: rgba(242, 139, 130, 0.45);
-      color: var(--red);
-    }
-    .toggle {
-      width: 44px;
-      height: 24px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      position: relative;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .toggle::after {
-      content: '';
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      background: var(--muted);
-      transition: transform 150ms ease, background 150ms ease;
-    }
-    .toggle.on { background: var(--blue-bg); border-color: var(--blue); }
-    .toggle.on::after { transform: translateX(20px); background: var(--blue); }
-    .err {
-      color: var(--red);
-      font-size: 13px;
-      text-align: center;
-      max-width: 380px;
-      line-height: 1.4;
-    }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111212">
+<title>Phosphorous · Phone mic</title>
+<script>
+  try {
+    document.documentElement.dataset.theme = localStorage.getItem('mic.theme') ||
+      (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+  } catch { document.documentElement.dataset.theme = 'dark'; }
+</script>
+<style>
+:root {
+  color-scheme:dark;
+  --paper:#111212; --dot:#ffffff15; --card:#1d1e20; --edge:#ffffff1d;
+  --ink:#f6f7f6; --sub:#a9b1b1; --tint:#89e5bb; --blue:#a3cfff;
+  --red:#ff988d; --gold:#f4c483; --rule:#434849; --rail:#343638;
+  --top:#2d3031; --base:#191b1c; --shadow:#0007; --shine:#ffffff1a;
+}
+:root[data-theme=light] {
+  color-scheme:light;
+  --paper:#efefeb; --dot:#31473724; --card:#fdfefc; --edge:#23382b27;
+  --ink:#172520; --sub:#52635c; --tint:#076b4e; --blue:#235f9b;
+  --red:#ac3830; --gold:#835312; --rule:#92a39d; --rail:#e0e5e2;
+  --top:#fff; --base:#f5f7f5; --shadow:#24362920; --shine:#fff;
+}
+* {box-sizing:border-box}
+body {margin:0; background:radial-gradient(circle,var(--dot) .8px,transparent 1px) center top/19px 19px,var(--paper);
+  color:var(--ink);font:15px/1.42 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; -webkit-text-size-adjust:100%}
+main {--state:var(--blue);max-width:476px;margin:auto;min-height:100vh;min-height:100svh;
+  padding:max(15px,env(safe-area-inset-top)) 21px max(20px,env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;gap:18px}
+main[data-state=live] {--state:var(--tint)}
+main[data-state=paused],main[data-state=error] {--state:var(--gold)}
+main[data-state=muted] {--state:var(--red)}
+header,.brand,.row,.meta,.badge,.action {display:flex;align-items:center}
+header,.row,.meta {justify-content:space-between}
+.brand {font-size:18px;font-weight:650;letter-spacing:-.6px;gap:10px;flex:1}
+svg {display:block;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:1.7;flex:none}
+button {border:none;color:inherit;font:inherit;cursor:pointer;background:transparent;padding:0;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .16s,background-color .2s}
+button:active:not(:disabled) {transform:scale(.965)}
+button:focus-visible {outline:3px solid var(--blue);outline-offset:3px}
+button:disabled {opacity:.54;cursor:default}
+#theme {width:44px;height:44px;display:grid;place-items:center;color:var(--sub);margin-right:-9px}
+[data-theme=dark] .moon,[data-theme=light] .sun,[hidden] {display:none!important}
+.hero {flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:9px}
+.badge {gap:7px;color:var(--state);background:var(--card);border:1px solid var(--edge);border-radius:20px;
+  font-size:12px;padding:5px 12px;font-weight:600;box-shadow:0 2px 3px -2px var(--shadow)}
+.badge:before {content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.dial {position:relative;width:min(82vw,38vh,314px);width:min(82vw,38svh,314px);min-width:208px;aspect-ratio:1}
+.dial canvas {position:absolute;inset:0;width:100%;height:100%}
+#mic {position:absolute;inset:18%;border-radius:50%;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;
+  border:1px solid var(--edge);background:linear-gradient(160deg,var(--top),var(--base) 84%);
+  box-shadow:inset 0 1px 1px var(--shine),0 3px 0 var(--rail),
+    0 6px 5px -3px var(--shadow),0 16px 24px -9px var(--shadow);
+  font-weight:600;letter-spacing:-.35px;font-size:clamp(15px,4.4vw,18px)}
+#mic svg {width:29%;height:29%;color:var(--state);stroke-width:1.5}
+#mic:active {box-shadow:inset 0 2px 6px var(--shadow)}
+#mic:before {content:"";position:absolute;inset:6px;border:1px solid var(--edge);border-radius:50%}
+[data-state=connecting] #mic:before {border-top-color:var(--blue);animation:turn 1s linear infinite}
+@keyframes turn {to{transform:rotate(1turn)}}
+#slash {display:none}
+[data-state=muted] #slash {display:block}
+h1 {font-size:clamp(22px,6.6vw,28px);font-weight:600;line-height:1.18;letter-spacing:-.85px;margin:0}
+#hint {font-size:14px;color:var(--sub);margin:0 auto;max-width:322px;min-height:2.84em;text-wrap:pretty}
+.meta {font:12px ui-monospace,Consolas,monospace;color:var(--sub);padding:0 3px 10px;gap:12px}
+#meter {display:flex;gap:3px;align-items:center;height:8px;flex:1}
+#meter i {flex:1;height:100%;background:var(--rail);border-radius:2px}
+#meter i.on {background:var(--tint)}
+#meter i.on:nth-last-child(-n+6) {background:var(--gold)}
+#meter i.on:nth-last-child(-n+2) {background:var(--red)}
+.panel {border-radius:19px;border:1px solid var(--edge);background:var(--card);padding:0 16px;box-shadow:inset 0 1px var(--shine),0 2px 3px -2px var(--shadow),0 12px 24px -14px var(--shadow)}
+.row {width:100%;gap:12px;min-height:68px;text-align:left;padding:10px 0;font-weight:550;letter-spacing:-.18px}
+.row+.row {border-top:1px solid var(--edge)}
+.row svg {color:var(--sub)}
+.row span {flex:1}
+small {display:block;color:var(--sub);font-size:12px;font-weight:400;letter-spacing:0;margin-top:2px}
+.row i {width:43px;height:25px;border-radius:20px;background:var(--rail);padding:4px;flex:none;box-shadow:inset 0 0 0 1px var(--edge)}
+.row i:after {content:"";display:block;background:var(--sub);width:17px;height:17px;border-radius:50%;transition:transform .2s}
+[aria-checked=true] i {background:color-mix(in srgb,var(--blue) 15%,var(--card));box-shadow:inset 0 0 0 1px var(--blue)}
+[aria-checked=true] i:after {transform:translateX(18px);background:var(--blue)}
+.action {margin-top:12px;justify-content:center;font-weight:550;gap:9px;width:100%;height:48px;border-radius:14px;
+  border:1px solid var(--edge);background:var(--card);color:var(--red)}
+@media(max-height:720px){main{gap:10px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.hero{gap:5px}.row{min-height:56px;padding:7px 0}.dial{width:min(72vw,34svh)}.action{margin-top:8px;height:44px}}
+@media(max-height:610px) and (orientation:portrait){
+  .dial {width:30svh;min-width:158px}
+  #hint {font-size:13px}
+  main {gap:6px;padding-inline:16px}
+  #mic {font-size:14px;gap:5px}
+  .row {padding-block:5px;min-height:52px}
+  .meta {padding-bottom:6px}
+}
+@media(max-height:560px) and (orientation:landscape){
+  main{max-width:900px;display:grid;grid-template-columns:1fr 1fr;align-items:center;padding-inline:max(20px,env(safe-area-inset-left),env(safe-area-inset-right))}
+  header{grid-column:2;align-self:end}.hero{grid-row:1/3}.dial{width:52svh;min-width:164px}section{align-self:start}
+}
+@media(prefers-reduced-motion:reduce){*,*:after,*:before{transition:none!important;animation:none!important}}
+</style>
 </head>
 <body>
-  <div class="header">
+<main data-state="idle">
+  <header>
     <div class="brand">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#8ab4f8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-        <line x1="12" x2="12" y1="19" y2="22"/>
-      </svg>
-      <span>Phosphorous</span>
+      <svg width="31" height="31" viewBox="0 0 32 32" aria-hidden="true">
+        <rect x=".5" y=".5" width="31" height="31" rx="9" fill="#202423" stroke="#ffffff30" stroke-width="1"/>
+        <path d="M10 23V8h7a5 5 0 010 10h-7" stroke="#91e3bf" stroke-width="3"/>
+        <circle cx="22.5" cy="23" r="1.8" stroke="none" fill="#ffc395"/>
+      </svg>Phosphorous
     </div>
-    <div id="statusBadge" class="badge">
-      <span class="dot"></span>
-      <span id="badgeText">Disconnected</span>
-    </div>
-  </div>
-
-  <div class="center">
-    <div class="ring-wrap">
-      <div id="levelRing" class="level-ring"></div>
-      <button id="mainBtn" class="mic-btn" type="button">
-        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
-          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
-          <line x1="12" x2="12" y1="19" y2="22"/>
+    <button id="theme" aria-label="Switch theme">
+      <svg width="21" height="21" viewBox="0 0 24 24" class="sun"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+      <svg width="20" height="20" viewBox="0 0 24 24" class="moon"><path d="M21 13A9 9 0 1111 3a7 7 0 0010 10z"/></svg>
+    </button>
+  </header>
+  <div class="hero">
+    <div class="badge" id="badge">Ready</div>
+    <div class="dial">
+      <canvas aria-hidden="true"></canvas>
+      <button id="mic">
+        <svg viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="11" y="3" width="10" height="17" rx="5"/><path d="M6 15a10 10 0 0020 0M16 25v4m-5 0h10"/>
+          <path id="slash" d="M4 4l24 24" stroke-width="2.7"/>
         </svg>
-        <span id="mainBtnText">Connect Mic</span>
+        <span id="label">Connect mic</span>
       </button>
     </div>
-
-    <div style="width:100%;display:flex;flex-direction:column;gap:8px;align-items:center;">
-      <div id="statusText" class="status-text">Tap to connect, then choose Use phone mic on your PC.</div>
-      <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
-      <div id="errBox" class="err"></div>
-    </div>
+    <h1 id="title" role="status">Phone mic</h1>
+    <p id="hint">Connect your microphone, then choose “Use phone mic” in Phosphorous on your PC.</p>
   </div>
-
-  <div class="controls">
-    <div class="btn-row">
-      <button id="muteBtn" class="pill-btn" type="button" disabled>Mute</button>
-      <button id="disconnectBtn" class="pill-btn" type="button" disabled>Disconnect</button>
+  <section aria-label="Audio controls">
+    <div class="meta"><span id="elapsed">00:00</span><div id="meter" aria-hidden="true"></div><span id="rate">— kHz</span></div>
+    <div class="panel">
+      <button class="row" role="switch" id="noise" aria-checked="true">
+        <svg width="21" height="21" viewBox="0 0 24 24"><path d="M2 10v4m4-8v12m4-15v18m4-13v8m4-10v12m4-8v4"/></svg>
+        <span>Noise suppression<small>Reduce background sound</small></span><i></i>
+      </button>
+      <button class="row" role="switch" id="echo" aria-checked="true">
+        <svg width="21" height="21" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9a5 5 0 010 6m3-9a9 9 0 010 12"/></svg>
+        <span>Echo cancellation<small>For nearby speakers</small></span><i></i>
+      </button>
     </div>
+    <button class="action" id="disconnect" hidden>
+      <svg width="18" height="18" viewBox="0 0 24 24"><path d="M12 2v10M6 5a9 9 0 1012 0"/></svg>
+      Disconnect
+    </button>
+  </section>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const main = document.querySelector('main');
+const canvas = document.querySelector('canvas');
+const ctx = canvas.getContext('2d');
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const bars = Array.from({length:32}, () => $('meter').appendChild(document.createElement('i')));
+let colors;
+const peaks = new Float32Array(48);
 
-    <div class="row">
-      <div>
-        Noise Suppression
-        <small>Reduces background room noise</small>
-      </div>
-      <button id="nsToggle" class="toggle on" type="button" aria-label="Noise Suppression"></button>
-    </div>
+function paint() {
+  const scale = canvas.width / 320;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  ctx.clearRect(0,0,320,320);
+  ctx.translate(160,160);
+  ctx.lineCap = 'round';
+  // Mirror a short history of microphone levels around the two sides of the dial.
+  for (let i=0; i<96; i++) {
+    const major = i%8 === 0;
+    const energy = reduced.matches ? 0 : peaks[i<48 ? i : 95-i];
+    ctx.strokeStyle = energy>.035 ? colors.signal : major ? colors.mark : colors.tick;
+    ctx.lineWidth = major ? 2.8 : 2;
+    ctx.beginPath();
+    ctx.moveTo(0,-117);
+    ctx.lineTo(0,-(major ? 131 : 122)-energy*27);
+    ctx.stroke();
+    ctx.rotate(Math.PI/48);
+  }
+}
+function palette() {
+  const style = getComputedStyle(main);
+  colors = {tick:style.getPropertyValue('--rule'),mark:style.getPropertyValue('--state'),signal:style.getPropertyValue('--tint')};
+  paint();
+}
+function theme() {
+  const light = document.documentElement.dataset.theme === 'light';
+  $('theme').setAttribute('aria-label',light ? 'Switch to dark mode' : 'Switch to light mode');
+  document.querySelector('meta[name=theme-color]').content = light ? '#efefeb' : '#111212';
+  palette();
+}
+$('theme').onclick = () => {
+  const root = document.documentElement;
+  root.dataset.theme = root.dataset.theme === 'light' ? 'dark' : 'light';
+  try { localStorage.setItem('mic.theme',root.dataset.theme); } catch {}
+  theme();
+};
+new ResizeObserver(() => {
+  canvas.width = canvas.height = Math.round(canvas.clientWidth * Math.min(3,devicePixelRatio));
+  paint();
+}).observe(canvas);
+theme();
 
-    <div class="row">
-      <div>
-        Echo Cancellation
-        <small>Helps if PC speakers are nearby</small>
-      </div>
-      <button id="ecToggle" class="toggle on" type="button" aria-label="Echo Cancellation"></button>
-    </div>
-  </div>
+let latest = 0, lastDraw = 0, frame = 0;
+function visualize(now) {
+  if (now-lastDraw >= (reduced.matches ? 160 : 33)) {
+    lastDraw = now;
+    peaks.copyWithin(1,0,47);
+    peaks[0] = Math.max(latest,peaks[1]*.74);
+    if (peaks[0]<.005) peaks[0]=0;
+    bars.forEach((bar,i)=>bar.classList.toggle('on',i<Math.round(peaks[0]*bars.length)));
+    latest = 0;
+    paint();
+  }
+  frame = requestAnimationFrame(visualize);
+}
+function clearMeter() {
+  cancelAnimationFrame(frame);
+  latest = 0;
+  peaks.fill(0);
+  bars.forEach(bar=>bar.classList.remove('on'));
+  paint();
+}
 
-  <script>
-    const mainBtn = document.getElementById('mainBtn');
-    const mainBtnText = document.getElementById('mainBtnText');
-    const statusBadge = document.getElementById('statusBadge');
-    const badgeText = document.getElementById('badgeText');
-    const statusText = document.getElementById('statusText');
-    const meterFill = document.getElementById('meterFill');
-    const levelRing = document.getElementById('levelRing');
-    const errBox = document.getElementById('errBox');
-    const muteBtn = document.getElementById('muteBtn');
-    const disconnectBtn = document.getElementById('disconnectBtn');
-    const nsToggle = document.getElementById('nsToggle');
-    const ecToggle = document.getElementById('ecToggle');
-
-    let ws = null;
-    let audioCtx = null;
-    let mediaStream = null;
-    let processorNode = null;
-    let sourceNode = null;
-    let wakeLock = null;
-    let streaming = false;
-    let muted = false;
-    let noiseSuppression = true;
-    let echoCancellation = true;
-
-    function detectDeviceLabel() {
-      const ua = navigator.userAgent || '';
-      if (/iPhone/i.test(ua)) return 'iPhone';
-      if (/iPad/i.test(ua)) return 'iPad';
-      if (/Android/i.test(ua)) {
-        const m = ua.match(/Android[^;]*;\s*([^)]+)\)/i);
-        return m ? m[1].split('Build')[0].trim() : 'Android Phone';
-      }
-      return 'Mobile Device';
+const routes = {
+  unselected: ['Select this phone','Choose “Use phone mic” on your PC. Studio is still using the PC input.'],
+  waiting: ['Waiting for audio','Keep this page open while Studio checks the connection.'],
+  muted: ['Muted in Studio','Your phone is connected. Unmute in Studio to send your voice.'],
+  zero: ['Mic gain at zero','Raise the mic gain in Studio to send your voice.'],
+  local: ['Live in Studio','Virtual mic is off. Turn it on in Studio to send your voice to other apps.'],
+  virtual: ['Live on virtual mic','Studio is sending your voice to the virtual mic.']
+};
+let session = null;
+let muted = false;
+let noiseSuppression = true, echoCancellation = true;
+function show(state,badge,label,title,hint) {
+  main.dataset.state = state;
+  $('badge').textContent = badge;
+  $('label').textContent = label;
+  $('title').textContent = title;
+  $('hint').textContent = hint;
+  const busy = state === 'connecting';
+  $('mic').disabled = busy;
+  $('noise').disabled = $('echo').disabled = busy;
+  $('disconnect').hidden = !session;
+  palette();
+}
+function describe(s) {
+  if (session !== s || !s.open) return;
+  if (muted) {
+    show('muted','Muted','Unmute','Muted on phone',s.route === 'unselected'
+      ? 'Only this phone is muted. Studio is using the PC input.'
+      : 'Phone audio is silent. Tap the mic to resume.');
+  } else if (s.paused) {
+    show('paused','Paused','Resume','Audio interrupted','Tap Resume to restart the microphone.');
+  } else {
+    const [title,hint] = routes[s.route] || ['Checking Studio','Waiting for your PC to confirm the audio route.'];
+    const state = ['local','virtual'].includes(s.route) ? 'live' :
+      ['zero','muted'].includes(s.route) ? 'paused' : 'connected';
+    show(state,'Connected','Mute',title,hint);
+  }
+}
+function stop(error = '') {
+  const s = session;
+  session = null;
+  if (s) {
+    clearInterval(s.timer);
+    clearTimeout(s.timeout);
+    if (s.processor) {
+      s.processor.onaudioprocess = null;
+      s.processor.disconnect();
     }
+    s.source?.disconnect();
+    s.stream?.getTracks().forEach(track => track.stop());
+    s.ctx?.close().catch(()=>{});
+    s.ws?.close();
+    s.lock?.release().catch(()=>{});
+  }
+  clearMeter();
+  $('elapsed').textContent = '00:00';
+  $('rate').textContent = '— kHz';
+  if (error) show('error','Disconnected','Reconnect','Connection lost',error);
+  else show('idle','Ready','Connect mic','Phone mic',muted ? 'You’ll reconnect muted.' : 'Choose “Use phone mic” on your PC after connecting.');
+}
+async function keepAwake(s) {
+  if (!navigator.wakeLock || document.hidden || s.lock && !s.lock.released) return;
+  try {
+    const lock = await navigator.wakeLock.request('screen');
+    if (session === s) s.lock = lock;
+    else await lock.release();
+  } catch {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && session?.open) keepAwake(session);
+});
+window.addEventListener('pagehide',()=>stop());
 
-    function updateUi() {
-      mainBtn.classList.toggle('live', streaming && !muted);
-      mainBtn.classList.toggle('muted', streaming && muted);
-      statusBadge.classList.toggle('live', streaming && !muted);
-      statusBadge.classList.toggle('muted', streaming && muted);
-
-      if (!streaming) {
-        badgeText.textContent = 'Disconnected';
-        mainBtnText.textContent = 'Connect Mic';
-        statusText.textContent = 'Tap to connect, then choose Use phone mic on your PC.';
-        meterFill.style.width = '0%';
-        levelRing.style.opacity = '0';
-        muteBtn.disabled = true;
-        disconnectBtn.disabled = true;
-        muteBtn.textContent = 'Mute';
-        muteBtn.classList.remove('danger');
-      } else if (muted) {
-        badgeText.textContent = 'Muted';
-        mainBtnText.textContent = 'Muted';
-        statusText.textContent = 'Connected · Microphone muted on phone';
-        meterFill.style.width = '0%';
-        levelRing.style.opacity = '0';
-        muteBtn.disabled = false;
-        disconnectBtn.disabled = false;
-        muteBtn.textContent = 'Unmute';
-        muteBtn.classList.add('danger');
-      } else {
-        badgeText.textContent = 'Connected';
-        mainBtnText.textContent = 'Streaming';
-        statusText.textContent = `Sending audio to your PC · Check Studio for virtual mic status`;
-        muteBtn.disabled = false;
-        disconnectBtn.disabled = false;
-        muteBtn.textContent = 'Mute';
-        muteBtn.classList.remove('danger');
-      }
+function check(s) {
+  if (session !== s || s.ws.readyState !== WebSocket.OPEN) return;
+  const now = performance.now();
+  if (now - s.lastReply > 6500 || s.ws.bufferedAmount > 384000) {
+    stop('The PC stopped responding. Check your connection and tap Reconnect.');
+    return;
+  }
+  const seconds = Math.floor((now - s.start)/1000);
+  $('elapsed').textContent = [Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':');
+  const paused = now - s.lastAudio > 1600 || s.track.muted || s.ctx.state !== 'running';
+  if (paused !== s.paused) {
+    s.paused = paused;
+    if (paused) clearMeter();
+    else if (!muted) frame = requestAnimationFrame(visualize);
+    describe(s);
+  }
+  s.ws.send('route?');
+}
+function begin(s) {
+  const { ws, ctx, stream } = s;
+  const ua = navigator.userAgent;
+  const model = ua.match(/Android[^;]*;\s*([^)]+)\)/i)?.[1].split('Build')[0].trim();
+  const device = model || /iPhone|iPad|Android/i.exec(ua)?.[0] || 'Phone';
+  ws.send(JSON.stringify({type:'hello',device,sampleRate:ctx.sampleRate}));
+  if (muted) ws.send(JSON.stringify({type:'mute',muted}));
+  s.source = ctx.createMediaStreamSource(stream);
+  // Keep the desktop bridge's mono PCM16 format and 1024-sample cadence.
+  s.processor = ctx.createScriptProcessor(1024,1,1);
+  s.processor.onaudioprocess = ev => {
+    if (session !== s || ws.readyState !== WebSocket.OPEN) return;
+    s.lastAudio = performance.now();
+    const input = ev.inputBuffer.getChannelData(0);
+    const pcm = new Int16Array(input.length);
+    let sum = 0;
+    for (let i=0; i<input.length; i++) {
+      const sample = muted ? 0 : Math.max(-1,Math.min(1,input[i]));
+      sum += sample*sample;
+      pcm[i] = Math.round(sample * (sample < 0 ? 32768 : 32767));
     }
-
-    async function requestWakeLock() {
-      try {
-        if ('wakeLock' in navigator) {
-          wakeLock = await navigator.wakeLock.request('screen');
-        }
-      } catch (_) {}
-    }
-
-    function stopStream(keepMute = false) {
-      streaming = false;
-      if (!keepMute) muted = false;
-      if (processorNode) { try { processorNode.disconnect(); } catch (_) {} processorNode = null; }
-      if (sourceNode) { try { sourceNode.disconnect(); } catch (_) {} sourceNode = null; }
-      if (mediaStream) { mediaStream.getTracks().forEach(t => t.stop()); mediaStream = null; }
-      if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; }
-      if (ws) { ws.onclose = ws.onerror = ws.onopen = null; try { ws.close(); } catch (_) {} ws = null; }
-      if (wakeLock) { try { wakeLock.release(); } catch (_) {} wakeLock = null; }
-      updateUi();
-    }
-
-    async function startStream() {
-      errBox.textContent = '';
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        errBox.textContent = 'Microphone access requires HTTPS. Open the https:// link from Phosphorous.';
-        return;
-      }
-
-      try {
-        statusText.textContent = 'Requesting microphone...';
-        mediaStream = await navigator.mediaDevices.getUserMedia({
-          audio: {
-            channelCount: 1,
-            echoCancellation,
-            noiseSuppression,
-            autoGainControl: true,
-          },
-          video: false,
-        });
-
-        const AC = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new AC({ latencyHint: 'interactive' });
-        if (audioCtx.state === 'suspended') {
-          await audioCtx.resume();
-        }
-
-        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-        const wsUrl = `${proto}//${location.host}/ws`;
-        statusText.textContent = 'Connecting to desktop...';
-
-        ws = new WebSocket(wsUrl);
-        ws.binaryType = 'arraybuffer';
-
-        ws.onopen = () => {
-          ws.send(JSON.stringify({
-            type: 'hello',
-            device: detectDeviceLabel(),
-            sampleRate: audioCtx.sampleRate,
-          }));
-
-          if (muted) ws.send(JSON.stringify({ type: 'mute', muted }));
-          sourceNode = audioCtx.createMediaStreamSource(mediaStream);
-          // 1024 samples @ 48kHz = ~21ms frames — widely supported on iOS Safari & Android Chrome
-          processorNode = audioCtx.createScriptProcessor(1024, 1, 1);
-
-          processorNode.onaudioprocess = (ev) => {
-            if (!ws || ws.readyState !== WebSocket.OPEN) return;
-            const input = ev.inputBuffer.getChannelData(0);
-            const pcm = new Int16Array(input.length);
-            let sumSq = 0;
-
-            for (let i = 0; i < input.length; i++) {
-              const s = muted ? 0 : Math.max(-1, Math.min(1, input[i]));
-              sumSq += s * s;
-              pcm[i] = s < 0 ? Math.round(s * 32768) : Math.round(s * 32767);
-            }
-
-            ws.send(pcm.buffer);
-
-            const rms = Math.sqrt(sumSq / input.length);
-            const pct = Math.min(100, Math.round(Math.pow(rms, 0.55) * 140));
-            meterFill.style.width = `${pct}%`;
-            if (!muted && streaming) {
-              levelRing.style.opacity = pct > 3 ? '1' : '0.25';
-              levelRing.style.transform = `scale(${0.86 + (pct / 100) * 0.34})`;
-            }
-          };
-
-          // Connect through silent gain so iOS/Android keep AudioContext ticking without local echo
-          const silent = audioCtx.createGain();
-          silent.gain.value = 0;
-          sourceNode.connect(processorNode);
-          processorNode.connect(silent);
-          silent.connect(audioCtx.destination);
-
-          streaming = true;
-          requestWakeLock();
-          updateUi();
-        };
-
-        ws.onerror = () => {
-          errBox.textContent = 'Could not connect to Phosphorous. Check Wi-Fi and Windows Firewall.';
-          stopStream();
-        };
-
-        ws.onclose = () => {
-          if (streaming) {
-            stopStream();
-          }
-        };
-      } catch (err) {
-        errBox.textContent = err && err.message ? err.message : 'Microphone permission denied.';
-        stopStream();
-      }
-    }
-
-    mainBtn.addEventListener('click', () => {
-      if (!streaming) {
-        startStream();
-      } else {
-        muted = !muted;
-        if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'mute', muted }));
-        updateUi();
-      }
+    ws.send(pcm.buffer);
+    latest = Math.max(latest,Math.min(1,Math.pow(Math.sqrt(sum / input.length),.55)*1.6));
+  };
+  const silent = ctx.createGain();
+  silent.gain.value = 0;
+  s.source.connect(s.processor);
+  s.processor.connect(silent);
+  silent.connect(ctx.destination);
+  clearTimeout(s.timeout);
+  s.start = s.lastReply = s.lastAudio = performance.now();
+  s.open = true;
+  s.paused = false;
+  $('rate').textContent = ctx.sampleRate/1000+' kHz';
+  if (!muted) frame = requestAnimationFrame(visualize);
+  keepAwake(s);
+  describe(s);
+  check(s);
+  s.timer = setInterval(()=>check(s),750);
+}
+async function start() {
+  if (session) return;
+  if (!navigator.mediaDevices?.getUserMedia) {
+    show('error','Disconnected','Retry','Secure link required','Open the secure link from Phosphorous in your phone browser.');
+    return;
+  }
+  const s = session = {};
+  show('connecting','Connecting','Connecting…','Microphone access','Allow microphone access when your browser asks.');
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio:{channelCount:1,echoCancellation,noiseSuppression,autoGainControl:true},video:false
     });
-
-    muteBtn.addEventListener('click', () => {
-      if (!streaming) return;
-      muted = !muted;
-      if (ws?.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'mute', muted }));
-      updateUi();
-    });
-
-    disconnectBtn.addEventListener('click', () => stopStream());
-
-    nsToggle.addEventListener('click', () => {
-      noiseSuppression = !noiseSuppression;
-      nsToggle.classList.toggle('on', noiseSuppression);
-      if (streaming) { stopStream(true); startStream(); }
-    });
-
-    ecToggle.addEventListener('click', () => {
-      echoCancellation = !echoCancellation;
-      ecToggle.classList.toggle('on', echoCancellation);
-      if (streaming) { stopStream(true); startStream(); }
-    });
-
-    updateUi();
-  </script>
+    if (session !== s) { stream.getTracks().forEach(t=>t.stop()); return; }
+    s.stream = stream;
+    s.track = stream.getAudioTracks()[0];
+    s.track.onended = () => {
+      if (session === s) stop('Microphone access ended. Tap Reconnect when your mic is available.');
+    };
+    const lost = () => {
+      if (session === s) stop('Check that the PC bridge is running and your phone is still connected.');
+    };
+    s.timeout = setTimeout(lost,10000);
+    show('connecting','Connecting','Connecting…','Finding Studio','Keep the phone bridge open on your PC.');
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    s.ctx = new Audio({latencyHint:'interactive'});
+    if (s.ctx.state === 'suspended') await s.ctx.resume();
+    if (session !== s) return;
+    const ws = s.ws = new WebSocket((location.protocol==='https:' ? 'wss://' : 'ws://')+location.host+'/ws');
+    ws.onopen = () => {
+      if (session !== s) return;
+      try { begin(s); } catch { stop('Audio could not start. Check microphone access and reconnect.'); }
+    };
+    ws.onmessage = ({data}) => {
+      if (session !== s || !Object.prototype.hasOwnProperty.call(routes,data)) return;
+      s.lastReply = performance.now();
+      if (s.route !== data) { s.route = data; describe(s); }
+    };
+    ws.onerror = ws.onclose = lost;
+  } catch (error) {
+    if (session !== s) return;
+    stop();
+    show('error','Disconnected','Reconnect','Microphone unavailable',error.name === 'NotAllowedError'
+      ? 'Allow microphone access in your browser settings, then tap Reconnect.'
+      : 'Close any other app using your microphone, then tap Reconnect.');
+  }
+}
+function restart() { stop(); start(); }
+$('mic').onclick = () => {
+  const s = session;
+  if (!s) return void start();
+  if (!s.open || s.ws.readyState !== WebSocket.OPEN) return;
+  if (s.paused && !muted) return restart();
+  muted = !muted;
+  s.ws.send(JSON.stringify({type:'mute',muted}));
+  clearMeter();
+  if (!muted && !s.paused) frame = requestAnimationFrame(visualize);
+  describe(s);
+};
+$('disconnect').onclick = ()=>stop();
+$('noise').onclick = () => {
+  noiseSuppression = !noiseSuppression;
+  $('noise').setAttribute('aria-checked', String(noiseSuppression));
+  if (session?.open) restart();
+};
+$('echo').onclick = () => {
+  echoCancellation = !echoCancellation;
+  $('echo').setAttribute('aria-checked', String(echoCancellation));
+  if (session?.open) restart();
+};
+</script>
 </body>
 </html>

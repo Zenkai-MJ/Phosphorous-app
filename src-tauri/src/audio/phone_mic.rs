@@ -237,7 +237,7 @@ impl PhoneMicBridge {
 }
 
 async fn serve_mobile_page() -> impl IntoResponse {
-    Html(MOBILE_HTML)
+    ([(axum::http::header::CACHE_CONTROL, "no-store")], Html(MOBILE_HTML))
 }
 
 async fn ws_handler(
@@ -245,6 +245,25 @@ async fn ws_handler(
     State(state): State<Arc<SharedBridgeState>>,
 ) -> impl IntoResponse {
     ws.on_upgrade(move |socket| handle_phone_socket(socket, state))
+}
+
+// Reply only to the current phone. No device names, audio or settings leave the PC.
+fn phone_route(voice: &VoiceEngine) -> &'static str {
+    if !voice.is_phone_mic_mode() {
+        return "unselected";
+    }
+    let state = voice.status();
+    if state.mic_muted {
+        "muted"
+    } else if state.mic_volume == 0.0 {
+        "zero"
+    } else if !state.mic_active {
+        "waiting"
+    } else if state.virtual_mic_enabled {
+        "virtual"
+    } else {
+        "local"
+    }
 }
 
 async fn handle_phone_socket(mut socket: WebSocket, state: Arc<SharedBridgeState>) {
@@ -262,6 +281,17 @@ async fn handle_phone_socket(mut socket: WebSocket, state: Arc<SharedBridgeState
 
     loop {
         let incoming = tokio::time::timeout(std::time::Duration::from_secs(1), socket.recv()).await;
+        // The phone uses these replies to notice an interrupted connection.
+        // Never hold the session lock across a network write.
+        if let Ok(Some(Ok(Message::Text(text)))) = &incoming {
+            if text.as_str() == "route?" {
+                if state.session.lock().id != id { return; }
+                let reply = Message::Text(phone_route(&state.voice).into());
+                let sent = tokio::time::timeout(std::time::Duration::from_secs(1), socket.send(reply)).await;
+                if !matches!(sent, Ok(Ok(()))) { break; }
+                continue;
+            }
+        }
         let mut session = state.session.lock();
         if session.id != id {
             return;
@@ -434,7 +464,7 @@ mod tests {
 
     #[test]
     fn loopback_phone_stream_disconnect_mute_and_reconnect() {
-        use futures_util::SinkExt;
+        use futures_util::{SinkExt, StreamExt};
         use tokio_tungstenite::{connect_async, tungstenite::Message as Frame};
         use tokio::time::{sleep, timeout, Duration};
 
@@ -456,11 +486,24 @@ mod tests {
             phone.send(Frame::Text(r#"{"type":"hello","device":"Test","sampleRate":44100}"#.into())).await.unwrap();
             wait_for(|| bridge.status().sample_rate == 44100).await;
             assert!(!voice.is_phone_mic_mode());
+            phone.send(Frame::Text("route?".into())).await.unwrap();
+            let reply = timeout(Duration::from_secs(2), phone.next()).await.unwrap().unwrap().unwrap();
+            assert_eq!(reply.into_text().unwrap(), "unselected");
             voice.set_phone_mic_mode(true);
+            assert_eq!(phone_route(&voice), "waiting");
             assert!(!voice.telemetry().mic_active);
             phone.send(pcm()).await.unwrap();
             wait_for(|| voice.telemetry().input_level > 0.).await;
             assert_eq!(voice.status().input_sample_rate, 44100);
+            phone.send(Frame::Text("route?".into())).await.unwrap();
+            let reply = timeout(Duration::from_secs(2), phone.next()).await.unwrap().unwrap().unwrap();
+            assert_eq!(reply.into_text().unwrap(), "local");
+            voice.set_mic_volume(0.);
+            assert_eq!(phone_route(&voice), "zero");
+            voice.set_mic_volume(1.);
+            voice.set_mic_muted(true);
+            assert_eq!(phone_route(&voice), "muted");
+            voice.set_mic_muted(false);
             phone.send(Frame::Text(r#"{"type":"mute","muted":true}"#.into())).await.unwrap();
             phone.send(pcm()).await.unwrap();
             wait_for(|| bridge.status().packets_received == 2).await;

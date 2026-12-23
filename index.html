@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/png" href="/src-tauri/icons/32x32.png" />
+    <script>
+      try {
+        if (localStorage.getItem('studio.theme') === 'light') document.documentElement.className = 'light';
+      } catch {}
+    </script>
     <title>Phosphorous</title>
   </head>
   <body>

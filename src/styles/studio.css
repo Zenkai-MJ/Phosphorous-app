@@ -29,7 +29,7 @@ svg { flex-shrink:0 }
 .brand-title { font-size:16px; letter-spacing:-.5px }
 .tabs,.live-tag,.module,.routing,.studio-pad,.surface,.surface-tight,.pad-card,.modal-card {
   border:1px solid #ffffff1f;
-  box-shadow:inset 0 1px #ffffff08, 0 5px 16px #0002;
+  box-shadow:inset 0 1px #ffffff08,0 2px 3px -1px #0004,0 10px 20px -9px #0007;
 }
 .tabs { display:flex; gap:3px; background:#19191b; padding:4px; border-radius:12px }
 .tabs button,.mode {
@@ -40,7 +40,7 @@ svg { flex-shrink:0 }
 .win-btn[aria-current] { background:#333336; color:white; box-shadow:inset 0 1px #ffffff14 }
 .window-controls { justify-self:end; gap:3px; height:auto }
 .win-btn { width:32px; height:32px; border-radius:7px; color:#ccc }
-.win-btn:nth-child(2) { margin-right:12px }
+.win-btn[title=Settings] { margin-right:12px }
 .main-content { background:transparent; padding:clamp(16px,4vh,44px) 4vw 32px }
 .workspace { max-width:1100px; gap:20px }
 .page-title { font-size:27px; font-weight:600; letter-spacing:-1px }
@@ -71,7 +71,8 @@ svg { flex-shrink:0 }
 .module h2 { margin:-4px -3px 0 0 }
 .module h2 > svg { color:#dcdce0 }
 .module .slider-label,.meter-name { color:#cacacf }
-.signal { gap:12px; padding:16px; border-color:#ffffff30 }
+.studio-dialog { box-shadow:0 20px 50px #0007 }
+.signal { box-shadow:inset 0 1px #ffffff0c,0 3px 5px #0002,0 14px 26px -10px #0009; gap:12px; padding:16px; border-color:#ffffff30 }
 .signal-display { height:clamp(130px,21vh,202px); position:relative; border-radius:10px; background:#0e0e10; overflow:hidden; border:1px solid #ffffff0d }
 .ribbon,.signal-display .scope-frame { height:100%; width:100% }
 

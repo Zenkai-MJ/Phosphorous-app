@@ -342,7 +342,7 @@ export function PhoneMicView({
             </div>
             <div className="step-item">
               <span className="step-num">2</span>
-              <span>{showUsb ? 'Follow the Android USB setup, then tap Connect Mic.' : 'Scan the QR code and tap Connect Mic on your phone.'}</span>
+              <span>{showUsb ? 'Follow the Android USB setup, then tap Connect mic.' : 'Scan the QR code and tap Connect mic on your phone.'}</span>
             </div>
             <div className="step-item">
               <span className="step-num">3</span>

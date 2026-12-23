@@ -38,7 +38,8 @@ export function Oscilloscope({
     ctx.clearRect(0, 0, w, h);
 
     // Subtle baseline
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.06)';
+    const light = document.documentElement.classList.contains('light');
+    ctx.strokeStyle = light ? '#20394220' : '#ffffff10';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(0, h / 2);
@@ -50,7 +51,9 @@ export function Oscilloscope({
     const midY = h / 2;
     const amp = h * 0.4;
 
-    const strokeColor = muted
+    const strokeColor = light
+      ? muted ? '#ad3935' : !active ? '#758179' : monitoring ? '#22619c' : '#09705a'
+      : muted
       ? '#f28b82'
       : !active ? '#5f6368' : monitoring ? '#a4d4ff' : '#86e5bc';
 

@@ -20,11 +20,12 @@ function Ribbon({ level, live }: { level: number; live: boolean }) {
     function draw(c: CanvasRenderingContext2D) {
       c.clearRect(0, 0, 400, 160);
       const ink = c.createLinearGradient(0, 0, 400, 0);
-      ink.addColorStop(0, '#86e5bc');
-      ink.addColorStop(.28, '#a4ffe0');
-      ink.addColorStop(.57, '#93ceff');
-      ink.addColorStop(.84, '#ffb798');
-      ink.addColorStop(1, '#ffcf94');
+      const light = document.documentElement.classList.contains('light');
+      ink.addColorStop(0, light ? '#137760' : '#86e5bc');
+      ink.addColorStop(.28, light ? '#008374' : '#a4ffe0');
+      ink.addColorStop(.57, light ? '#225798' : '#93ceff');
+      ink.addColorStop(.84, light ? '#c44d32' : '#ffb798');
+      ink.addColorStop(1, light ? '#ac6214' : '#ffcf94');
       c.strokeStyle = ink;
       c.lineWidth = .9;
       const a = 10 + 99 * front, b = 9 + 85 * middle, d = 6 + 65 * tail;
@@ -81,9 +82,12 @@ function Ribbon({ level, live }: { level: number; live: boolean }) {
       draw(ctx);
     });
     observer.observe(node);
+    const theme = new MutationObserver(() => draw(ctx));
+    theme.observe(document.documentElement, { attributes:true, attributeFilter:['class'] });
     reduce.addEventListener('change', settle);
     return () => {
       observer.disconnect();
+      theme.disconnect();
       cancelAnimationFrame(frame);
       reduce.removeEventListener('change', settle);
     };

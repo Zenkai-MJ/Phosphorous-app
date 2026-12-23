@@ -10,7 +10,9 @@ Open the Windows executable or use `npm run tauri:dev` for the full app. Keep he
 
 Drop audio files onto the window or choose **Add starter sounds** for four locally generated WAV clips. Pin clips in Soundboard to put them first on the Studio page. The remaining slots fill from the library. Pinning a fifth item replaces the oldest pin. Keys **1–4** toggle pads while Studio has focus, except during form input. They are local shortcuts. The footer can stop all active clips.
 
-Phone mic starts a local bridge. Use it only on a trusted network and stop it after use. After connecting, select **Use phone mic** on the PC. Phosphorous remembers that choice. If the phone disconnects or stops sending audio, voice pauses. Reconnect to resume, or choose **Switch to PC mic** in Studio. Virtual mic output needs a compatible virtual audio device.
+Use the sun or moon beside Settings to switch between light and dark mode. The desktop remembers your choice. The phone page starts with your browser’s theme and saves its own preference for that bridge address.
+
+Phone mic starts a local bridge. Use it only on a trusted network and stop it after use. After connecting, select **Use phone mic** on the PC. Phosphorous remembers that choice. If the phone disconnects or stops sending audio, voice pauses. Tap **Reconnect** to resume after a lost connection, or choose **Switch to PC mic** in Studio. The phone dial shows input activity. The status below it tells you whether Studio has selected the phone, muted it or routed it to the virtual mic. Tap the dial to mute or unmute the phone. Muting the phone leaves other sources and soundboard clips alone. Virtual mic output needs a compatible virtual audio device.
 
 ## Using the virtual microphone
 
