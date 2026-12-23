@@ -52,11 +52,7 @@ export function Oscilloscope({
 
     const strokeColor = muted
       ? '#f28b82'
-      : phoneConnected || monitoring
-        ? '#a8c7fa'
-        : active
-          ? '#81c995'
-          : '#5f6368';
+      : !active ? '#5f6368' : monitoring ? '#a4d4ff' : '#86e5bc';
 
     ctx.beginPath();
     for (let i = 0; i < points.length; i++) {
@@ -80,16 +76,9 @@ export function Oscilloscope({
     ctx.stroke();
 
     ctx.restore();
-  }, [waveform, active, muted, monitoring, phoneConnected]);
+  }, [waveform, active, muted, monitoring]);
 
-  const tagClass = muted
-    ? 'scope-tag muted'
-    : phoneConnected || monitoring
-      ? 'scope-tag blue'
-      : active
-        ? 'scope-tag live'
-        : 'scope-tag';
-
+  const tone = !active ? '' : muted ? 'muted' : monitoring ? 'blue' : 'live';
   const label = !active ? 'Standby' : muted
     ? 'Muted'
     : phoneConnected
@@ -103,10 +92,10 @@ export function Oscilloscope({
   return (
     <div className="scope-frame">
       <canvas ref={canvasRef} className="scope-canvas" />
-      <div className={tagClass}>
+      <div className={`scope-tag ${tone}`}>
         <span
           className={`signal-dot ${
-            muted ? 'danger' : phoneConnected || monitoring ? 'blue' : active ? 'active' : ''
+            !active ? '' : muted ? 'danger' : monitoring ? 'blue' : 'active'
           }`}
         />
         <span>{label}</span>

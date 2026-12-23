@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react';
+import { ConfirmDialog, StudioDialog } from '@/components/StudioDialog';
+import { useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import {
   Pencil,
@@ -71,14 +72,7 @@ export function SoundboardView({
   const [editColor, setEditColor] = useState('#A8C7FA');
   const [editVolume, setEditVolume] = useState(1);
 
-  useEffect(() => {
-    if (!editingClip) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setEditingClip(null);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [editingClip]);
+  const [removing, setRemoving] = useState<SoundClip | null>(null);
 
   const activeMap = useMemo(
     () => new Map(activeClips.map((c) => [c.clipId, c])),
@@ -248,9 +242,7 @@ export function SoundboardView({
                     </button>
                     <button
                       className="icon-btn danger"
-                      onClick={() => {
-                        if (window.confirm(`Remove “${clip.name}” from the library?`)) void onDeleteClip(clip.id);
-                      }}
+                      onClick={() => setRemoving(clip)}
                       aria-label={`Delete ${clip.name}`}
                     >
                       <Trash2 size={13} />
@@ -319,12 +311,15 @@ export function SoundboardView({
         </div>
       )}
 
+      {removing && <ConfirmDialog title="Remove clip?" action="Remove clip"
+        close={() => setRemoving(null)} confirm={() => void onDeleteClip(removing.id)}>
+        Remove “{removing.name}” from your soundboard and quick pads? This can’t be undone.
+      </ConfirmDialog>}
       {editingClip && (
-        <div className="modal-backdrop" onClick={() => setEditingClip(null)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+        <StudioDialog title="Edit clip" close={() => setEditingClip(null)}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <span className="section-title">Edit clip</span>
-              <button className="icon-btn" onClick={() => setEditingClip(null)}>
+              <button className="icon-btn" aria-label="Close editor" onClick={() => setEditingClip(null)}>
                 <X size={15} />
               </button>
             </div>
@@ -385,7 +380,7 @@ export function SoundboardView({
               <div className="color-swatches">
                 {SWATCH_COLORS.map((hex) => (
                   <button
-                    key={hex}
+                    key={hex} aria-label={`Color ${hex}`} aria-pressed={editColor === hex}
                     type="button"
                     className={`swatch ${editColor === hex ? 'selected' : ''}`}
                     style={{ background: hex }}
@@ -403,8 +398,7 @@ export function SoundboardView({
                 Save
               </button>
             </div>
-          </div>
-        </div>
+        </StudioDialog>
       )}
     </div>
   );

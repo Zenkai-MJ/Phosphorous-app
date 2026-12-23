@@ -257,23 +257,23 @@ export function PhoneMicView({
 
           <PrecisionSlider
             label="Mic gain"
-            icon={<Mic size={13} style={{ color: 'var(--accent)' }} />}
+            icon={<Mic size={13} style={{ color: 'var(--sage)' }} />}
             value={voice.micVolume}
             min={0}
             max={2}
             defaultValue={1}
-            accent="blue"
+            accent="sage"
             onChange={onMicVolumeChange}
           />
 
           <PrecisionSlider
             label="Monitor gain"
-            icon={<Volume2 size={13} style={{ color: 'var(--sage)' }} />}
+            icon={<Volume2 size={13} style={{ color: 'var(--accent)' }} />}
             value={voice.outputVolume}
             min={0}
             max={2}
             defaultValue={1}
-            accent="sage"
+            accent="blue"
             onChange={onOutputVolumeChange}
           />
 

@@ -81,6 +81,8 @@ export function VoiceView({
     '';
 
   const activeSource = telemetry.voiceSource === 'phone' ? 'phone' : 'hardware';
+  const phoneMuted = activeSource === 'phone' && telemetry.phoneMuted;
+  const silent = !telemetry.micActive || telemetry.micMuted || phoneMuted;
   const hasMic = activeSource === 'phone' ? telemetry.phoneMicConnected : devices.inputs.length > 0;
   const hasOutput = devices.outputs.length > 0;
   const phoneStatus = !telemetry.phoneMicConnected ? 'Disconnected'
@@ -144,7 +146,7 @@ export function VoiceView({
         <Oscilloscope
           waveform={telemetry.waveform}
           active={telemetry.micActive}
-          muted={telemetry.micMuted || (activeSource === 'phone' && telemetry.phoneMuted)}
+          muted={telemetry.micMuted || phoneMuted}
           monitoring={telemetry.monitoring}
           phoneConnected={activeSource === 'phone' && telemetry.phoneMicConnected}
         />
@@ -155,14 +157,14 @@ export function VoiceView({
             level={telemetry.inputLevel}
             db={telemetry.inputDb}
             clipping={telemetry.clipping}
-            inactive={!telemetry.micActive || telemetry.micMuted}
+            inactive={silent}
           />
           <LevelMeter
             label={telemetry.testPlaying ? "Test playback" : "Monitor level"}
             level={telemetry.outputLevel}
             db={telemetry.outputDb}
             clipping={telemetry.clipping}
-            inactive={(!telemetry.monitoring || !telemetry.micActive || telemetry.micMuted) && !telemetry.testPlaying}
+            inactive={(!telemetry.monitoring || silent) && !telemetry.testPlaying}
           />
         </div>
       </div>
@@ -193,23 +195,23 @@ export function VoiceView({
 
           <PrecisionSlider
             label="Mic gain"
-            icon={<Mic size={13} style={{ color: 'var(--accent)' }} />}
+            icon={<Mic size={13} style={{ color: 'var(--sage)' }} />}
             value={voice.micVolume}
             min={0}
             max={2}
             defaultValue={1}
-            accent="blue"
+            accent="sage"
             onChange={onMicVolumeChange}
           />
 
           <PrecisionSlider
             label="Monitor gain"
-            icon={<Volume2 size={13} style={{ color: 'var(--sage)' }} />}
+            icon={<Volume2 size={13} style={{ color: 'var(--accent)' }} />}
             value={voice.outputVolume}
             min={0}
             max={2}
             defaultValue={1}
-            accent="sage"
+            accent="blue"
             onChange={onOutputVolumeChange}
           />
 

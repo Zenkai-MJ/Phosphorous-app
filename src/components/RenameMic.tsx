@@ -19,7 +19,7 @@ export function RenameMic({ mic, save }: {
       setError('');
       dialog.current?.showModal();
     }}><Pencil size={13}/>Rename mic</button>
-    <dialog className="rename-dialog" ref={dialog} aria-labelledby="rename-title"
+    <dialog className="studio-dialog" ref={dialog} aria-labelledby="rename-title"
       onCancel={event => { if (saving) event.preventDefault(); }}>
       <form className="modal-card" onSubmit={async event => {
         event.preventDefault();

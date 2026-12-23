@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Minus, Square, Copy, X } from 'lucide-react';
 
@@ -20,6 +20,23 @@ export function TitleBar({ section, navigate, telemetry, toggleMute }: {
   telemetry: AudioTelemetry;
   toggleMute: () => void;
 }) {
+  const tabsRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = tabsRef.current!;
+    const selected = nav.querySelector<HTMLElement>('[aria-current]');
+    if (!selected) return;
+    const align = () => {
+      nav.style.setProperty('--tab-x', selected.offsetLeft + 'px');
+      nav.style.setProperty('--tab-w', selected.offsetWidth + 'px');
+    };
+    align();
+    const observer = new ResizeObserver(align);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [section]);
+  const phoneMuted = telemetry.voiceSource === 'phone' && telemetry.phoneMuted;
+  const muteLabel = phoneMuted ? (telemetry.micMuted ? 'Unmute in Studio · Phone still muted' : 'Mute in Studio · Phone already muted') :
+    telemetry.micMuted ? 'Unmute microphone' : 'Mute microphone';
   const [maximized, setMaximized] = useState(false);
 
   useEffect(() => {
@@ -52,7 +69,7 @@ export function TitleBar({ section, navigate, telemetry, toggleMute }: {
         <img src={brandIcon} width={30} height={30} alt="" />
         <span className="brand-title">Phosphorous</span>
       </div>
-      <nav className="tabs" aria-label="Workspace">
+      <nav ref={tabsRef} className="tabs" aria-label="Workspace">
         {tabs.map(([id, name, Icon]) => (
           <button key={id} aria-current={section === id ? 'page' : undefined} onClick={() => navigate(id)}>
             <Icon size={15}/>{name}
@@ -60,10 +77,9 @@ export function TitleBar({ section, navigate, telemetry, toggleMute }: {
         ))}
       </nav>
       <div className="window-controls">
-        <button className="win-btn" disabled={!telemetry.micActive}
-          aria-label={telemetry.micMuted ? 'Unmute microphone' : 'Mute microphone'}
-          title={telemetry.micMuted ? 'Unmute microphone' : 'Mute microphone'} onClick={toggleMute}>
-          {telemetry.micMuted ? <MicOff size={16} color="var(--coral)"/> : <Mic size={16} color={telemetry.micActive ? 'var(--sage)' : undefined}/>}
+        <button className="win-btn" aria-pressed={telemetry.micMuted} disabled={!telemetry.micActive}
+          aria-label={muteLabel} title={muteLabel} onClick={toggleMute}>
+          {telemetry.micMuted || phoneMuted ? <MicOff size={16} color="var(--coral)"/> : <Mic size={16} color={telemetry.micActive ? 'var(--sage)' : undefined}/>}
         </button>
         <button className="win-btn" title="Settings" aria-label="Settings" aria-current={section === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}><Settings size={16}/></button>
         {isTauri() && <>

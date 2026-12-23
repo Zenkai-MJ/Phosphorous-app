@@ -49,11 +49,11 @@ function QuickPads({ app, pads }: { app: Studio; pads: SoundClip[] }) {
     {pads.map((c,i) => {
       const active = telemetry.activeClips.find(p => p.clipId === c.id);
       const Icon = active ? Square : Play;
-      return <button key={c.id} className="studio-pad" aria-pressed={!!active}
+      return <button key={c.id} className="studio-pad" style={{'--pad-ink': c.accentColor} as React.CSSProperties} aria-pressed={!!active}
         title={c.name} aria-label={`${active ? 'Stop' : 'Play'} ${c.name}`} aria-keyshortcuts={String(i+1)}
         onClick={() => (active ? stopClip : playClip)(c.id)}>
         <span className="pad-line"><Icon size={12} fill="currentColor"/><b>{c.name}</b><kbd>{i+1}</kbd></span>
-        <span className="mini-wave" style={{color:c.accentColor}}>
+        <span className="mini-wave">
           {c.waveform.map((amp,n) => <i key={n} style={{height: Math.max(6,amp*100)+'%',
             opacity: !active || n/c.waveform.length <= active.progress ? 1 : 0.24}}/>)}
         </span>
@@ -79,12 +79,16 @@ export function DashboardView({ app, pads, navigate }: {
   const send = !t.virtualMicEnabled ? 'Off' : sendingVoice
     ? (phone ? 'Phone mic' : 'PC mic') + (t.sendingClips ? ' + clips' : '')
     : t.sendingClips ? 'Clips only' : 'Idle · clips ready';
+  const sending = t.virtualMicEnabled && (sendingVoice || t.sendingClips);
+  const listening = sendingVoice && t.monitoring && voice.outputVolume > 0;
+  const tone = !ready || (phone && !t.micActive) ? 'warning' : !t.micActive ? 'idle'
+    : phoneMuted || t.micMuted ? 'muted' : !voice.micVolume ? 'warning' : 'live';
   const Source = phone ? Smartphone : Mic;
   return <div className="workspace studio">
     <div className="page-head">
       <div className="cluster">
         <h1 className="page-title">Studio</h1>
-        <span className="live-tag" role="status"><i className={`signal-dot ${t.micMuted || phoneMuted ? 'danger' : live ? 'active' : ''}`}/>
+        <span className="live-tag" data-tone={app.loading ? 'idle' : tone} role="status"><i className="signal-dot"/>
           {app.loading ? 'Starting' : status}
         </span>
       </div>
@@ -93,8 +97,10 @@ export function DashboardView({ app, pads, navigate }: {
         <button className="btn btn-primary" onClick={app.openImportDialog} disabled={app.importing}><Plus size={16}/>Import clips</button>
       </div>
     </div>
-    <div className="patch">
+    <div className="patch" data-input={sendingVoice} data-monitor={listening}
+      data-flow={sendingVoice && t.inputLevel > .025}>
       <section className="module source">
+        <i className="wire" aria-hidden="true"/>
         <h2><Source/>{phone ? 'Phone mic' : 'Microphone'}
           {phone ? <button className="icon-btn" onClick={() => navigate('phone-mic')} aria-label="Phone settings"><ArrowUpRight/></button> :
           <button className="icon-btn" aria-pressed={t.micActive} aria-label={t.micActive ? 'Disable microphone' : 'Enable microphone'}
@@ -108,7 +114,7 @@ export function DashboardView({ app, pads, navigate }: {
         </button>
           : !t.micActive ? <button className="btn btn-primary" onClick={app.toggleMic}>Enable mic</button>
           : <button className={`btn ${t.micMuted ? 'btn-danger' : ''}`} onClick={app.toggleMute}>
-            {t.micMuted ? <Mic size={15}/> : <MicOff size={15}/>}{t.micMuted ? 'Unmute' : 'Mute'}</button>}
+            {t.micMuted ? <Mic size={15}/> : <MicOff size={15}/>}{t.micMuted ? 'Unmute' : 'Mute'}{phoneMuted && ' in Studio'}</button>}
       </section>
       <section className="module signal">
         <h2><AudioLines/>Voice signal<button className="icon-btn" onClick={() => navigate('voice')} title="Voice controls" aria-label="Voice controls"><SlidersHorizontal/></button></h2>
@@ -116,24 +122,25 @@ export function DashboardView({ app, pads, navigate }: {
         <LevelMeter label="Input level" db={t.inputDb} level={t.inputLevel} clipping={t.clipping} inactive={!live}/>
       </section>
       <section className="module output">
-        <h2><Headphones/>Output
+        <i className="wire" aria-hidden="true"/>
+        <h2><Headphones/>Local output
           <button className="icon-btn" onClick={() => navigate('settings')} title="Audio settings" aria-label="Audio settings"><ArrowUpRight/></button>
         </h2>
         <Device label="Output device" devices={devices.outputs} value={settings.outputDeviceId ?? voice.outputDeviceId} select={app.selectOutputDevice}/>
         <PrecisionSlider label="Monitor gain" value={voice.outputVolume} onChange={app.setOutputVolume}/>
-        <button className={`btn ${t.monitoring ? 'btn-sage' : ''}`} aria-pressed={t.monitoring}
+        <button className={`btn ${t.monitoring ? 'btn-tonal' : ''}`} aria-pressed={t.monitoring}
           disabled={!t.monitoring && (!devices.outputs.length || !t.micActive)} onClick={app.toggleMonitoring}
-          title="Hear your microphone through headphones"><Headphones size={15}/>{t.monitoring ? 'Monitoring on' : 'Monitor'}</button>
+          title="Hear your microphone through headphones"><Headphones size={15}/>{t.monitoring ? 'Stop monitoring' : 'Monitor'}</button>
       </section>
     </div>
-    <div className="routing">
+    <div className="routing" data-sending={sending}>
       <Radio size={17}/><strong>Virtual mic</strong>
       <span title={virtualMic?.captureDeviceName ?? undefined}>{virtualMic?.driverInstalled
         ? `App input · ${virtualMic.captureDeviceName ?? 'Phosphorous Virtual Mic'}`
         : 'Route your voice and clips to other apps'}</span>
       {virtualMic?.driverInstalled && <div className="send-status" role="status" aria-label="Virtual mic output">
-        <i className={`signal-dot ${t.virtualMicEnabled && (sendingVoice || t.sendingClips) ? 'active' : ''}`}/>
-        {t.virtualMicEnabled && (sendingVoice || t.sendingClips) ? 'Sending · ' : ''}{send}
+        <i className="signal-dot"/>
+        {sending ? 'Sending · ' : ''}{send}
       </div>}
       {virtualMic?.driverInstalled ? <button role="switch" aria-checked={t.virtualMicEnabled} aria-label="Virtual microphone" className={`switch ${t.virtualMicEnabled ? 'on' : ''}`} onClick={app.toggleVirtualMic}/>
       : <button className="btn btn-sm" onClick={() => navigate('settings')}>Set up VMic <ArrowUpRight size={13}/></button>}

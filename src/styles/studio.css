@@ -37,7 +37,7 @@ svg { flex-shrink:0 }
   border:0; border-radius:8px; padding:8px 15px; color:#b6b6bd; background:none;
 }
 .tabs button:hover,.mode:hover { background:#ffffff0c; color:white }
-.tabs button[aria-current],.win-btn[aria-current] { background:#333336; color:white; box-shadow:inset 0 1px #ffffff14 }
+.win-btn[aria-current] { background:#333336; color:white; box-shadow:inset 0 1px #ffffff14 }
 .window-controls { justify-self:end; gap:3px; height:auto }
 .win-btn { width:32px; height:32px; border-radius:7px; color:#ccc }
 .win-btn:nth-child(2) { margin-right:12px }
@@ -71,20 +71,10 @@ svg { flex-shrink:0 }
 .module h2 { margin:-4px -3px 0 0 }
 .module h2 > svg { color:#dcdce0 }
 .module .slider-label,.meter-name { color:#cacacf }
-.source::after,.output::before {
-  content:''; position:absolute; width:var(--wire); height:1px; background:#76767e; top:50%;
-}
-.source::after { left:100% }
-.output::before { right:100% }
-.signal::before,.signal::after {
-  content:''; position:absolute; width:9px; height:9px; border-radius:50%; top:calc(50% - 4px);
-  background:var(--sage); outline:3px solid #101011; left:-5px; z-index:1;
-}
-.signal::after { left:auto; right:-5px; background:var(--accent) }
 .signal { gap:12px; padding:16px; border-color:#ffffff30 }
 .signal-display { height:clamp(130px,21vh,202px); position:relative; border-radius:10px; background:#0e0e10; overflow:hidden; border:1px solid #ffffff0d }
-.ribbon,.ribbon svg,.signal-display .scope-frame { height:100%; width:100% }
-.ribbon { transition:transform 120ms linear }
+.ribbon,.signal-display .scope-frame { height:100%; width:100% }
+
 .mode { position:absolute; right:7px; top:7px; background:#212124; padding:6px }
 .led-strip { height:8px }
 .routing { padding:12px 18px; min-height:56px; border-radius:12px }
@@ -108,10 +98,7 @@ svg { flex-shrink:0 }
 .statusbar { background:#141415; padding:0 23px; height:auto; font-size:12px }
 .statusbar-group,.status-item { min-width:0 }
 .statusbar-group > span:first-child { white-space:nowrap }
-.statusbar { gap:14px }
-@media (prefers-reduced-motion:no-preference) {
-  .studio-pad:active { transform:translateY(1px) }
-}
+.statusbar { gap:14px; font-variant-numeric:tabular-nums }
 .status-item span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
 .statusbar-group:last-child { flex-shrink:0 }
 .surface-inset > div { flex-wrap:wrap }
@@ -151,9 +138,118 @@ svg { flex-shrink:0 }
 .routing > strong,.routing > button,.send-status { flex-shrink:0 }
 .send-status { display:flex; align-items:center; gap:7px; font-size:12px; color:var(--text-secondary) }
 
-.rename-dialog { margin:auto; padding:0; border:0; border-radius:16px; color:var(--text-primary); background:transparent; width:min(420px,90vw) }
-.rename-dialog::backdrop { background:rgb(0 0 0 / 55%) }
-.rename-dialog .modal-card { text-align:left; white-space:normal }
-.rename-dialog .page-actions { justify-content:flex-end }
-.rename-dialog strong { display:block; margin-top:8px; color:var(--text-primary); overflow-wrap:anywhere }
-.rename-dialog [role=alert] { color:var(--coral); font-size:13px }
+.studio-dialog { margin:auto; padding:0; border:0; border-radius:16px; color:var(--text-primary); background:transparent; width:min(420px,90vw) }
+.studio-dialog::backdrop { background:rgb(0 0 0 / 55%) }
+.studio-dialog .modal-card { text-align:left; white-space:normal }
+.studio-dialog .page-actions { justify-content:flex-end }
+.studio-dialog strong { display:block; margin-top:8px; color:var(--text-primary); overflow-wrap:anywhere }
+.studio-dialog [role=alert] { color:var(--coral); font-size:13px }
+
+/* Navigation and interaction */
+:root {
+  --snap: 165ms cubic-bezier(.2,.75,.25,1);
+  --slide: 265ms cubic-bezier(.22,.85,.25,1);
+  --text-secondary:#c9cbd1;
+  --amber:#f3c580;
+  --coral:#ff968d;
+  --sage-container:#86e5bc19;
+  --accent-container:#a4d4ff1a;
+}
+.tabs { position:relative; isolation:isolate }
+.tabs::before {
+  content:''; position:absolute; inset:4px auto 4px 0; width:var(--tab-w);
+  transform:translateX(var(--tab-x)); border-radius:8px; background:#333337;
+  box-shadow:inset 0 1px #ffffff21, 0 2px 4px #0003; z-index:-1;
+  transition:transform var(--slide),width var(--slide),opacity var(--snap);
+}
+.tabs:not(:has([aria-current]))::before { opacity:0 }
+.tabs button[aria-current] { color:white; background:none }
+:is(.btn,.icon-btn,.win-btn,.tabs button,.mode,.drop-pad,.studio-pad,.cat-pill,.pad-card,.switch) {
+  transition:color var(--snap),background-color var(--snap),border-color var(--snap),box-shadow var(--snap),transform var(--snap);
+}
+.btn:not(:disabled):hover,.drop-pad:not(:disabled):hover,.studio-pad:hover { transform:translateY(-2px); box-shadow:0 4px 9px #0003 }
+:is(.btn,.icon-btn,.win-btn,.tabs button,.mode,.drop-pad,.studio-pad,.cat-pill,.switch):not(:disabled):active {
+  transform:translateY(1px) scale(.975); transition-duration:65ms;
+}
+:is(.btn,.icon-btn,.win-btn,.drop-pad,.mode) svg { transition:transform var(--slide) }
+:is(.btn,.icon-btn,.win-btn,.drop-pad,.mode):not(:disabled):hover svg { transform:scale(1.1) }
+:is(.btn,.icon-btn):hover .lucide-arrow-up-right { transform:translate(2px,-2px) }
+.btn:hover .lucide-refresh-cw { transform:rotate(75deg) }
+.switch:not(:disabled):hover { border-color:var(--text-secondary) }
+.switch::after { transition:transform var(--slide),background-color var(--snap) }
+.switch:active::after { scale:1.1 .9 }
+.select-field:not(:disabled):hover,.text-input:hover { border-color:#ffffff47 }
+.slider-block { font-variant-numeric:tabular-nums }
+.slider-block:focus-within .slider-pct,.slider-block:hover .slider-pct { color:var(--thumb-accent) }
+.precision-range:active::-webkit-slider-thumb { transform:scale(1.25); box-shadow:0 0 0 4px color-mix(in srgb,var(--thumb-accent) 15%,transparent) }
+.precision-range:focus-visible { outline-offset:1px; border-radius:5px }
+.slider-track-wrap:has(:active) .slider-fill { transition:none }
+.slider-track-wrap:hover .slider-rail { background:#ffffff29 }
+.studio-dialog { max-height:90vh; overflow:auto }
+.dialog-copy { font-size:13.5px; color:var(--text-secondary); line-height:1.6; overflow-wrap:anywhere }
+.studio-dialog[open],.toast { animation:softFade var(--snap) }
+.toast { border-radius:12px; box-shadow:0 8px 26px #0005 }
+.toast-detail { overflow-wrap:anywhere }
+.section-title { font-size:15px; font-weight:600; letter-spacing:-.25px }
+.section-meta,.flat-row-sub { line-height:1.55 }
+.surface { background:linear-gradient(150deg,#202023,#19191c 80%) }
+.surface-inset { border:1px solid #ffffff0d }
+
+/* The input and headphone paths are independent of the virtual send. */
+.live-tag { color:var(--text-secondary); transition:background-color var(--snap),color var(--snap) }
+.live-tag[data-tone=live] { color:var(--sage) }
+.live-tag[data-tone=muted] { color:var(--coral); background:#352221 }
+.live-tag[data-tone=warning] { color:var(--amber); background:#30291f }
+.live-tag .signal-dot { background:currentColor }
+.source { --path:#56565d }
+.output { --path:#56565d }
+.patch[data-input=true] .source { --path:var(--sage) }
+.patch[data-monitor=true] .output { --path:var(--accent) }
+.patch .module:is(.source,.output) h2 > svg { color:color-mix(in srgb,var(--path),white 32%) }
+.wire { pointer-events:none; position:absolute; height:2px; width:calc(var(--wire) + 2px); background:linear-gradient(90deg,var(--path),color-mix(in srgb,var(--path) 55%,#141415)); top:calc(50% - 1px); color:var(--path) }
+.source .wire { left:100% }
+.output .wire { right:100% }
+.wire::before,.wire::after { content:''; position:absolute; width:7px; height:7px; top:-3.5px; border-radius:50%; background:currentColor; border:1px solid #101011; box-shadow:0 0 0 2px #101011; z-index:2 }
+.wire::before { left:-4px }
+.wire::after { right:-4px }
+.patch[data-flow=true] .source .wire,.patch[data-flow=true][data-monitor=true] .output .wire {
+  background:linear-gradient(90deg,transparent 20%,white 50%,transparent 80%) 0 0 / 65% 100% no-repeat, color-mix(in srgb,currentColor 55%,#141415);
+  animation:signal-pass 750ms linear infinite;
+}
+@keyframes signal-pass { from {background-position:-180% 0} to {background-position:280% 0} }
+.signal-display {
+  background:radial-gradient(ellipse at center,#161c20 0%,transparent 75%),#101113;
+  box-shadow:inset 0 2px 8px #0004;
+}
+.signal-display::before {
+  content:''; position:absolute; inset:0; pointer-events:none;
+  background:linear-gradient(#ffffff0a 1px,transparent 1px) center / 100% 25%,
+    linear-gradient(90deg,#ffffff09 1px,transparent 1px) center / 10% 100%;
+}
+.signal-display::after {
+  content:''; position:absolute; pointer-events:none; inset:50% 0 auto; height:1px;
+  background:repeating-linear-gradient(90deg,#ffffff36 0 2px,transparent 2px 7px);
+}
+.ribbon { display:block; transition:opacity var(--slide) }
+.signal-display:not([data-state=live]) .ribbon { opacity:.46; filter:grayscale(1) }
+.signal-display[data-state=muted] .ribbon { filter:brightness(.6) sepia(1) saturate(4) hue-rotate(315deg) }
+.mode { color:#d1d2d8; box-shadow:inset 0 0 0 1px #ffffff0e; z-index:2 }
+.meter-db { font-size:12px; font-variant-numeric:tabular-nums }
+.led-strip { gap:3px }
+.led-seg { border-radius:2px; transition:background-color 75ms linear }
+.routing[data-sending=true] > svg,.routing[data-sending=true] .send-status { color:var(--sage) }
+.send-status { padding:4px 9px; border-radius:7px; background:#ffffff08; font-weight:500 }
+.routing[data-sending=true] .send-status { background:var(--sage-container) }
+.routing[data-sending=true] .signal-dot { background:var(--sage) }
+.studio-pad .mini-wave,.studio-pad .pad-line:first-child svg { color:var(--pad-ink) }
+.studio-pad .mini-wave { transform-origin:center; transition:transform var(--slide) }
+.studio-pad:hover .mini-wave { transform:scaleY(1.12) }
+.studio-pad[aria-pressed=true] { border-color:var(--pad-ink); background:color-mix(in srgb,var(--pad-ink) 9%,#18181b) }
+.studio-pad[aria-pressed=true] kbd { color:var(--pad-ink) }
+.mini-wave i { transition:opacity 80ms linear }
+@media(prefers-reduced-motion:reduce) {
+  :is(.btn,.icon-btn,.win-btn,.tabs button,.mode,.drop-pad,.studio-pad,.cat-pill,.switch):is(:hover,:active),
+  :is(.btn,.icon-btn,.win-btn,.mode,.drop-pad):hover svg,.studio-pad:hover .mini-wave { transform:none!important }
+  .switch:active::after { scale:1 }
+  .precision-range::-webkit-slider-thumb { transition:none!important; transform:none!important }
+}

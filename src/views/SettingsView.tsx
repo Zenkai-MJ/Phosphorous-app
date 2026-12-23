@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { ConfirmDialog } from '@/components/StudioDialog';
 import { RenameMic } from '@/components/RenameMic';
 import {
   Download,
@@ -50,6 +52,7 @@ export function SettingsView({
   onResetSettings,
   onOpenClipsFolder,
 }: SettingsViewProps) {
+  const [resetting, setResetting] = useState(false);
   const currentInputId =
     settings.inputDeviceId ?? voice.inputDeviceId ?? devices.inputs[0]?.id ?? '';
   const currentOutputId =
@@ -69,16 +72,17 @@ export function SettingsView({
             <RefreshCw size={14} />
             <span>Refresh devices</span>
           </button>
-          <button className="btn btn-sm btn-danger" onClick={() => {
-            if (window.confirm('Restore defaults and disconnect the phone, monitoring and virtual mic? Your clips will be kept.')) onResetSettings();
-          }}>
+          <button className="btn btn-sm btn-danger" onClick={() => setResetting(true)}>
             <RotateCcw size={14} />
             <span>Reset defaults</span>
           </button>
         </div>
       </div>
 
-      {/* Audio Hardware */}
+      {resetting && <ConfirmDialog title="Reset audio settings?" action="Reset defaults"
+        close={() => setResetting(false)} confirm={onResetSettings}>
+        This restores default devices and levels, disconnects your phone and turns off monitoring and virtual mic routing. Your clips stay in the library.
+      </ConfirmDialog>}
       <section className="surface">
         <span className="section-title">Audio hardware</span>
 
@@ -142,7 +146,7 @@ export function SettingsView({
               <button
                 className={`switch ${settings.autoEnableMic ? 'on' : ''}`}
                 role="switch"
-                aria-checked={settings.autoEnableMic}
+                aria-label="Start PC mic on launch" aria-checked={settings.autoEnableMic}
                 onClick={() => onUpdateSettings({ autoEnableMic: !settings.autoEnableMic })}
               />
             </div>

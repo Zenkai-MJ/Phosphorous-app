@@ -14,21 +14,6 @@ interface PrecisionSliderProps {
   onChange: (value: number) => void;
 }
 
-const ACCENT_MAP = {
-  blue: {
-    fill: '#a8c7fa',
-    thumb: '#a8c7fa',
-  },
-  sage: {
-    fill: '#81c995',
-    thumb: '#81c995',
-  },
-  coral: {
-    fill: '#f28b82',
-    thumb: '#f28b82',
-  },
-};
-
 export function PrecisionSlider({
   label,
   icon,
@@ -43,14 +28,14 @@ export function PrecisionSlider({
 }: PrecisionSliderProps) {
   const ratio = Math.max(0, Math.min(1, (value - min) / (max - min)));
   const unityRatio = Math.max(0, Math.min(1, (defaultValue - min) / (max - min)));
-  const colors = ACCENT_MAP[accent];
+  const color = accent === 'blue' ? 'var(--accent)' : `var(--${accent})`;
 
   const customVars = {
-    '--thumb-accent': colors.thumb,
+    '--thumb-accent': color,
   } as CSSProperties;
 
   return (
-    <div className="slider-block" style={{ opacity: disabled ? 0.45 : 1 }}>
+    <div className="slider-block" style={{ ...customVars, opacity: disabled ? 0.45 : 1 }}>
       <div className="slider-header">
         <span className="slider-label">
           {icon}
@@ -74,7 +59,7 @@ export function PrecisionSlider({
             className="slider-fill"
             style={{
               width: `${ratio * 100}%`,
-              background: colors.fill,
+              background: color,
             }}
           />
         </div>
@@ -85,13 +70,13 @@ export function PrecisionSlider({
         <input
           type="range"
           className="precision-range"
-          style={customVars}
           min={min}
           max={max}
           step={step}
           value={value}
           disabled={disabled}
           onChange={(e) => onChange(parseFloat(e.target.value))}
+          aria-valuetext={`${Math.round(value * 100)} percent, ${gainToDbString(value)}`}
           aria-label={label}
         />
       </div>
