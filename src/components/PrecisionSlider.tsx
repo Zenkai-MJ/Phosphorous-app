@@ -11,6 +11,7 @@ interface PrecisionSliderProps {
   defaultValue?: number;
   accent?: 'blue' | 'sage' | 'coral';
   disabled?: boolean;
+  percentOnly?: boolean;
   onChange: (value: number) => void;
 }
 
@@ -24,6 +25,7 @@ export function PrecisionSlider({
   defaultValue = 1,
   accent = 'blue',
   disabled = false,
+  percentOnly = false,
   onChange,
 }: PrecisionSliderProps) {
   const ratio = Math.max(0, Math.min(1, (value - min) / (max - min)));
@@ -43,7 +45,7 @@ export function PrecisionSlider({
         </span>
         <div className="slider-readout">
           <span className="slider-pct">{Math.round(value * 100)}%</span>
-          <span className="slider-db">{gainToDbString(value)}</span>
+          {!percentOnly && <span className="slider-db">{gainToDbString(value)}</span>}
         </div>
       </div>
 
@@ -76,7 +78,7 @@ export function PrecisionSlider({
           value={value}
           disabled={disabled}
           onChange={(e) => onChange(parseFloat(e.target.value))}
-          aria-valuetext={`${Math.round(value * 100)} percent, ${gainToDbString(value)}`}
+          aria-valuetext={`${Math.round(value * 100)} percent${percentOnly ? '' : `, ${gainToDbString(value)}`}`}
           aria-label={label}
         />
       </div>

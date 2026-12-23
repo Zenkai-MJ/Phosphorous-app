@@ -8,6 +8,8 @@ A fast, native desktop audio utility built with **Tauri v2 (Rust WASAPI audio en
 
 Open the Windows executable or use `npm run tauri:dev` for the full app. Keep headphones connected before enabling live monitoring. The power button controls capture and mute silences the voice signal. The middle display responds to voice level. Click its waveform icon to inspect the actual samples.
 
+**Home** opens first. Use the center button to turn on or mute your mic. **Mic volume** adjusts your voice without changing headphone volume. Muting leaves soundboard clips playing. If you see **Virtual mic off**, open **Studio** to set up or enable the virtual mic for other apps.
+
 Drop audio files onto the window or choose **Add starter sounds** for four locally generated WAV clips. Pin clips in Soundboard to put them first on the Studio page. The remaining slots fill from the library. Pinning a fifth item replaces the oldest pin. Keys **1–4** toggle pads while Studio has focus, except during form input. They are local shortcuts. The footer can stop all active clips.
 
 Use the sun or moon beside Settings to switch between light and dark mode. The desktop remembers your choice. The phone page starts with your browser’s theme and saves its own preference for that bridge address.

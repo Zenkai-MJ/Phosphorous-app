@@ -2,12 +2,13 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { Minus, Square, Copy, X, Sun, Moon } from 'lucide-react';
 
-import { AudioLines, Grid2X2, Mic, MicOff, Settings, Smartphone, PanelsTopLeft } from 'lucide-react';
+import { House, AudioLines, Grid2X2, Mic, MicOff, Settings, Smartphone, PanelsTopLeft } from 'lucide-react';
 import { isTauri } from '@tauri-apps/api/core';
 import type { AudioTelemetry, NavSection } from '@/types/audio';
 import brandIcon from '../../src-tauri/icons/128x128.png';
 
 const tabs = [
+  ['home', 'Home', House],
   ['dashboard', 'Studio', PanelsTopLeft],
   ['soundboard', 'Soundboard', Grid2X2],
   ['voice', 'Voice', AudioLines],
@@ -75,7 +76,7 @@ export function TitleBar({ section, navigate, telemetry, toggleMute }: {
     <header className="titlebar" data-tauri-drag-region>
       <div className="titlebar-brand">
         <img src={brandIcon} width={30} height={30} alt="" />
-        <span className="brand-title">Phosphorous</span>
+        {section !== 'home' && <span className="brand-title">Phosphorous</span>}
       </div>
       <nav ref={tabsRef} className="tabs" aria-label="Workspace">
         {tabs.map(([id, name, Icon]) => (
@@ -85,10 +86,10 @@ export function TitleBar({ section, navigate, telemetry, toggleMute }: {
         ))}
       </nav>
       <div className="window-controls">
-        <button className="win-btn" aria-pressed={telemetry.micMuted} disabled={!telemetry.micActive}
+        {section !== 'home' && <button className="win-btn" aria-pressed={telemetry.micMuted} disabled={!telemetry.micActive}
           aria-label={muteLabel} title={muteLabel} onClick={toggleMute}>
           {telemetry.micMuted || phoneMuted ? <MicOff size={16} color="var(--coral)"/> : <Mic size={16} color={telemetry.micActive ? 'var(--sage)' : undefined}/>}
-        </button>
+        </button>}
         <button className="win-btn theme-toggle" onClick={toggleTheme} title={themeLabel} aria-label={themeLabel}>
           {light ? <Moon size={16}/> : <Sun size={16}/>}
         </button>

@@ -6,6 +6,7 @@ import { TitleBar } from '@/components/TitleBar';
 import { ToastContainer } from '@/components/ToastContainer';
 import { usePhosphorous } from '@/hooks/usePhosphorous';
 import type { NavSection } from '@/types/audio';
+import { HomeView } from '@/views/HomeView';
 import { DashboardView } from '@/views/DashboardView';
 import { PhoneMicView } from '@/views/PhoneMicView';
 import { SettingsView } from '@/views/SettingsView';
@@ -13,15 +14,16 @@ import { SoundboardView } from '@/views/SoundboardView';
 import { VoiceView } from '@/views/VoiceView';
 
 export function App() {
-  const [section, setSection] = useState<NavSection>('dashboard');
+  const [section, setSection] = useState<NavSection>('home');
   const app = usePhosphorous();
 
   const pads = usePads(app.clips);
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-section={section}>
       <TitleBar section={section} navigate={setSection} telemetry={app.telemetry} toggleMute={app.toggleMute} />
       <main key={section} className="main-content">
+          {section === 'home' && <HomeView app={app} navigate={setSection} />}
           {section === 'dashboard' && <DashboardView app={app} pads={pads.items} navigate={setSection} />}
           {section === 'soundboard' && (
             <SoundboardView
@@ -109,14 +111,14 @@ export function App() {
           )}
       </main>
 
-      <StatusBar
+      {section !== 'home' && <StatusBar
         appInput={app.virtualMic?.captureDeviceName}
         hostName={app.devices.hostName}
         selectedInput={app.devices.inputs.find(d => d.id === app.settings.inputDeviceId)?.name ?? app.devices.inputs[0]?.name}
         voice={app.voice}
         telemetry={app.telemetry}
         onStopAllClips={() => void app.stopAllClips()}
-      />
+      />}
 
       {app.isDragHovering && (
         <div className="drag-overlay">

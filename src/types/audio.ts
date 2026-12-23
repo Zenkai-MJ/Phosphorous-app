@@ -1,4 +1,5 @@
 export type NavSection =
+  | 'home'
   | 'dashboard'
   | 'soundboard'
   | 'voice'

@@ -1,0 +1,73 @@
+/* Leave room for all five workspaces and the Windows controls. */
+@media (max-width:1120px) {
+  .titlebar .tabs button { padding-inline:10px; gap:6px }
+}
+.app-shell[data-section=home] { grid-template-rows:clamp(60px,9.5vh,76px) minmax(0,1fr) }
+[data-section=home] .main-content { padding:0 20px 5vh }
+.home {
+  --ink:var(--text-muted);
+  --face:linear-gradient(155deg,#2c2d2f,#1b1b1d 80%);
+  --edge:#101012;
+  --shadow:#0007;
+  --glint:#ffffff18;
+  min-height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:clamp(12px,2.6vh,26px);
+}
+.light .home {
+  --face:linear-gradient(155deg,#fff 20%,#f2f5f3);
+  --edge:#d8deda;
+  --shadow:#20382c30;
+  --glint:white;
+}
+.home[data-tone=live] { --ink:var(--sage) }
+.home[data-tone=muted] { --ink:var(--coral) }
+.home h1 {
+  font-size:clamp(36px,5.6vh,54px); letter-spacing:-.056em; line-height:1.15;
+  font-weight:600; margin:0;
+}
+.home-dial {
+  width:clamp(214px,35vh,332px); aspect-ratio:1; display:grid; place-items:center; position:relative;
+}
+.home-dial > svg { position:absolute; inset:0; width:100%; pointer-events:none }
+.home-dial circle {
+  fill:none; stroke:var(--ink); stroke-width:11; stroke-dasharray:.29 .71;
+  transform-origin:center; transform:rotate(-.54deg); transition:clip-path 90ms linear;
+}
+.home-dial circle:first-child { opacity:.36 }
+.home-mic {
+  width:72%; height:72%; border-radius:50%; position:relative;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1.4vh;
+  background:var(--face); border:1px solid var(--border-medium);
+  font-size:clamp(16px,2.25vh,21px); font-weight:600; letter-spacing:-.025em;
+  box-shadow:inset 0 1px var(--glint),0 4px var(--edge),0 7px 6px -3px var(--shadow),0 19px 30px -10px var(--shadow);
+  transition:transform .18s ease,box-shadow .18s ease;
+}
+.home-mic::before { content:''; position:absolute; inset:6px; border-radius:50%; border:1px solid var(--border-subtle) }
+.home-mic svg { width:30%; height:30%; color:var(--ink) }
+.home-mic:enabled:hover { transform:translateY(-2px); border-color:var(--ink) }
+.home-mic:enabled:active { transform:translateY(3px); box-shadow:inset 0 2px 6px var(--shadow),0 1px var(--edge) }
+.home-state,.home-state span,.home-state button { display:flex; align-items:center; gap:9px }
+.home-state { color:var(--text-secondary); font-size:15px; font-weight:500 }
+.home-state i { width:8px; height:8px; border-radius:50%; background:var(--ink) }
+.home-state button { background:none; border:none; padding:0 5px; gap:3px; color:var(--accent) }
+.home-state button:hover { text-decoration:underline }
+.home-volume {
+  width:min(380px,90%); padding:16px 22px 12px; margin-top:1vh; background:var(--bg-surface);
+  border:1px solid var(--border-medium); border-radius:18px;
+  box-shadow:var(--lift,inset 0 1px #ffffff09,0 10px 20px -9px #0007);
+}
+.home-volume .slider-label,.home-volume .slider-pct { font-size:15px; font-weight:600 }
+.home-volume .slider-track-wrap { height:28px }
+.home-volume .slider-detent { top:8px; height:12px }
+.home-volume .precision-range { height:28px }
+.home-scale {
+  display:grid; grid-template-columns:repeat(3,1fr); color:var(--text-muted);
+  font-size:12px; font-variant-numeric:tabular-nums; text-align:center;
+}
+.home-scale span:first-child { text-align:left }
+.home-scale span:last-child { text-align:right }
+.home-stop { position:absolute; bottom:14px; right:20px }
+@media (prefers-reduced-motion:reduce) {
+  .home-mic:enabled:is(:hover,:active) { transform:none }
+  .home-dial circle:last-child { display:none }
+}
